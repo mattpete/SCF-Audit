@@ -1682,6 +1682,72 @@ Supporting files, not steps:
 | `prompt/DESIGN.md` | why the prompt is shaped this way — **read before changing either of the above.** Written before the Nov 2026 prompt revision, so it predates the column-object format, the per-row `x` flag and the precision-is-not-a-multiplier rule |
 | `requirements.txt` | `pip install -U anthropic`. Only the dropped Python route needs it |
 
+### Transcription waves, and the two screens that footing cannot replace (2026-11-29)
+
+Two 500-statement waves transcribed in harness on Haiku, 953 filings filed,
+78,280 line rows.
+
+| | wave 1 | wave 2 | both |
+|---|---|---|---|
+| filings filed | 494 | 459 | 953 |
+| filings whose every column adds up | 94.7% | 92.0% | 93.3% |
+| period-columns that add up | 95.4% | 92.6% | 93.8% |
+
+Wave 1 was 8 filers (AAR, Abbott, Acme United, Aceto, Adams Resources, K-Tron,
+ACMAT, Ace Hardware), wave 2 was 13 including AMD, Alaska Airlines, a gas
+utility, Akorn and Cheniere, with 36 amendments against wave 1's 7. **The rate
+held on a disjoint set of filers, which is what wave 2 was for.**
+
+Wave 1 started at 64% and reached 94.7% only after four fixes to the footing
+check, not to the transcription — see the `001h` header for each. The lesson
+worth carrying: **27 of the first 36 flagged filings were the check being
+wrong.** Diagnose before escalating, or a stronger model gets paid to re-read
+statements that were already right.
+
+**Cost, measured and unimproved: ~8,500 tokens per statement.** Flat whether a
+worker handled 25 files or 67, so it is the statement text and the writes, not
+overhead that batching can amortise. Across 780,368 filings that is of order
+6-7 billion tokens, i.e. thousands of five-hour windows. Parallelism changes
+wall-clock only. Running 10 workers at once exhausted a 5-hour limit after 118
+statements.
+
+**Two screens catch what the arithmetic structurally cannot**, and the numbers
+say why both are needed:
+
+| screen | what it catches | found | of those, footed cleanly |
+|---|---|---|---|
+| `001m` entity mismatch | the block is some OTHER company's statement | 54 of 1,006 blocks | **53** |
+| `001n` main reporting entity | the FILER is not a main reporting entity | 128 of 953 filings | **125** |
+
+Every arithmetic check tests a statement against itself, and a parent's or a
+subsidiary's statement is perfectly self-consistent. So both classes would have
+entered the dataset silently, and in volume — 52 of the 54 mismatches were one
+filer, Alabama Gas Corp, whose entire 24-year series was about to be its
+parent's. Neither screen subsumes the other: Alaska Airlines Inc prints its own
+statements throughout, so `001m` never fires on it, yet it is a wholly-owned
+subsidiary of Alaska Air Group and only `001n` removes it.
+
+`001n`'s two traps, both measured:
+- **Compustat's `cik` is the CURRENT CIK.** Xerox filed 111 reports under
+  0000108772; Compustat holds only Xerox *Holdings*' 0001770450 from the 2019
+  reorganisation. A normalised name match against CRSP's common-share names
+  recovers 13,562 such filings (Xerox, Apache, Hertz Global, Dow, Southwest
+  Gas, Sinclair) while still rejecting Pruco Life, United Rentals North
+  America, Regency Centers LP and the commodity trusts.
+- **Equity must be contemporaneous.** "Ever had traded common shares" keeps
+  Alabama Gas, which was NYSE-listed until Energen became its holding company
+  in **1985**. Every equity window must still be open on or after the panel
+  start.
+
+Validated on cases with known answers, including within one corporate family:
+`HERTZ CORP` (0000047129, the subsidiary) is dropped and `HERTZ GLOBAL
+HOLDINGS` (0001364479, the listed parent) is kept.
+
+The screen runs in `inv_todo`, so subsidiaries are never claimed: **39.9% of
+the 752,990 still-uncollected-for-transcription filings, about 2.6 billion
+tokens not spent.** In-sample result so far: 825 filings, 92.6% clean, 61 in
+the scan queue, 2 wrong-entity blocks left (down from 54).
+
 ### `diagnostics/` — not part of any step
 
 One-off scripts written while building the locator. Nothing in the chain reads

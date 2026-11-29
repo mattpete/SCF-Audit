@@ -81,6 +81,23 @@ if (file.exists(EF)) {
   st$entity_mismatch <- NA   # unknown, not FALSE - 001m has not been run
 }
 
+## ---- is this filing even in the sample? ------------------------------------
+## 001n's screen decides whether the FILER is a main reporting entity. Carried
+## here so one table answers both questions, which are independent: a
+## subsidiary's statement can foot perfectly and still not belong in the
+## sample, and 128 of the first 953 transcribed filings are exactly that.
+ES <- paste0(SD, "/entity_screen.parquet")
+if (file.exists(ES)) {
+  es <- arrow::read_parquet(ES) |> select(cik10 = cik10, main_entity)
+  st <- st |>
+    mutate(cik10 = sprintf("%010d", suppressWarnings(as.integer(cik)))) |>
+    left_join(es, by = "cik10") |>
+    mutate(main_entity = coalesce(main_entity, FALSE)) |>
+    select(-cik10)
+} else {
+  st$main_entity <- NA
+}
+
 write_csv(st, paste0(OD, "/footing_status.csv"))
 
 q <- st |> filter(status != "ok") |> arrange(status, cik, fdate)

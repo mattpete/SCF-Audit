@@ -91,12 +91,46 @@ inv <- function() {
   unique(out[!is.na(out)])
 }
 
+## MAIN REPORTING ENTITIES ONLY, WHEN THE SCREEN EXISTS. 001n decides, per CIK,
+## whether the filer has common equity traded during the panel - which is what
+## separates a main reporting entity from a wholly-owned subsidiary filing only
+## because of registered public debt. Applied HERE rather than after collection
+## because it is 39.9% of the remaining filings: about 2.6 billion transcription
+## tokens not spent on statements that would be dropped from the sample anyway.
+## No screen file => no screening, and inv_todo behaves as before.
+## The screen sits at the SEC_DATA_PATH ROOT, not under inventory/ where
+## .sec_dir() points: it is not inventory data and 001n writes it there. Using
+## .sec_dir() here found nothing, and because "no file means no screening" is
+## the intended fallback it failed SILENTLY - the claim step simply kept
+## offering subsidiaries. Hence the message below: a screen that is not loaded
+## must say so rather than look like a screen that passed everything.
+.main_entity_ciks <- function(quiet = FALSE) {
+  p <- paste0(Sys.getenv("SEC_DATA_PATH"), "/entity_screen.parquet")
+  if (!file.exists(p)) {
+    if (!quiet) message("inv_todo: no entity screen at ", p,
+                        " -- NOT screening to main reporting entities. Run 001n.")
+    return(NULL)
+  }
+  s <- tryCatch(arrow::read_parquet(p), error = function(e) NULL)
+  if (is.null(s) || !all(c("cik10", "main_entity") %in% names(s))) {
+    if (!quiet) message("inv_todo: entity screen at ", p, " is unusable -- NOT screening.")
+    return(NULL)
+  }
+  s$cik10[which(s$main_entity)]
+}
+
 inv_todo <- function(stage = c("collect", "extract"), n = 250,
-                     mine_only = TRUE, who = NULL) {
+                     mine_only = TRUE, who = NULL, main_only = TRUE) {
   stage <- match.arg(stage)
   w <- if (is.null(who)) who_am_i() else who
   d <- inv() |> filter(in_sample, collect_primary)
   if (mine_only) d <- d |> filter(assigned_to == w)
+  if (main_only) {
+    keep <- .main_entity_ciks()
+    if (!is.null(keep))
+      d <- d |> mutate(.cik10 = sprintf("%010d", suppressWarnings(as.integer(cik)))) |>
+        filter(.cik10 %in% keep) |> select(-.cik10)
+  }
   ## tolerate an inventory parquet built before the notext stage existed
   if (!"no_text" %in% names(d)) d$no_text <- FALSE
   d <- if (stage == "collect") d |> filter(!collected, !no_text)
