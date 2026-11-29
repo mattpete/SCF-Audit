@@ -104,7 +104,16 @@ inv <- function() {
 ## the intended fallback it failed SILENTLY - the claim step simply kept
 ## offering subsidiaries. Hence the message below: a screen that is not loaded
 ## must say so rather than look like a screen that passed everything.
-.main_entity_ciks <- function(quiet = FALSE) {
+##
+## IT GATES ON `in_extract_scope`, NOT `main_entity`, AND THE DIFFERENCE IS THE
+## POINT. `main_entity` answers "does this filer have listed shares", which is
+## an ANALYSIS filter for anything needing a share price. `in_extract_scope`
+## answers "is this filing worth paying to transcribe", and it also admits the
+## debt-only utility operating companies: they have bondholders, covenants and
+## a credit rating, CFO is a direct covenant input, and they are a sample in
+## their own right rather than contamination. See 001n's header. Gating on
+## `main_entity` here would spend the decision twice and lose that sample.
+.in_scope_ciks <- function(quiet = FALSE) {
   p <- paste0(Sys.getenv("SEC_DATA_PATH"), "/entity_screen.parquet")
   if (!file.exists(p)) {
     if (!quiet) message("inv_todo: no entity screen at ", p,
@@ -112,21 +121,36 @@ inv <- function() {
     return(NULL)
   }
   s <- tryCatch(arrow::read_parquet(p), error = function(e) NULL)
-  if (is.null(s) || !all(c("cik10", "main_entity") %in% names(s))) {
+  if (is.null(s) || !"cik10" %in% names(s)) {
     if (!quiet) message("inv_todo: entity screen at ", p, " is unusable -- NOT screening.")
     return(NULL)
   }
-  s$cik10[which(s$main_entity)]
+  ## a screen built before the debt-only group existed has only main_entity
+  col <- if ("in_extract_scope" %in% names(s)) "in_extract_scope" else "main_entity"
+  if (!col %in% names(s)) {
+    if (!quiet) message("inv_todo: entity screen has neither in_extract_scope ",
+                        "nor main_entity -- NOT screening.")
+    return(NULL)
+  }
+  if (!quiet && col == "main_entity")
+    message("inv_todo: screen predates the debt-only group; gating on ",
+            "main_entity. Re-run 001n to include the debt-only utilities.")
+  s$cik10[which(s[[col]])]
 }
 
+## `main_only` was the old name for `in_scope` and meant listed equity only.
+## It is still accepted so instructions written before the debt-only group are
+## not silently wrong, but it now selects the same thing as `in_scope`.
 inv_todo <- function(stage = c("collect", "extract"), n = 250,
-                     mine_only = TRUE, who = NULL, main_only = TRUE) {
+                     mine_only = TRUE, who = NULL, in_scope = TRUE,
+                     main_only = NULL) {
   stage <- match.arg(stage)
+  if (!is.null(main_only)) in_scope <- main_only
   w <- if (is.null(who)) who_am_i() else who
   d <- inv() |> filter(in_sample, collect_primary)
   if (mine_only) d <- d |> filter(assigned_to == w)
-  if (main_only) {
-    keep <- .main_entity_ciks()
+  if (in_scope) {
+    keep <- .in_scope_ciks()
     if (!is.null(keep))
       d <- d |> mutate(.cik10 = sprintf("%010d", suppressWarnings(as.integer(cik)))) |>
         filter(.cik10 %in% keep) |> select(-.cik10)

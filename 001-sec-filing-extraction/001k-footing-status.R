@@ -86,16 +86,30 @@ if (file.exists(EF)) {
 ## here so one table answers both questions, which are independent: a
 ## subsidiary's statement can foot perfectly and still not belong in the
 ## sample, and 128 of the first 953 transcribed filings are exactly that.
+## TWO COLUMNS, NOT ONE. `main_entity` says the filer has listed shares, which
+## is the filter for anything needing a share price. `sample_group` says which
+## sample it belongs to, and "debt-only utility" is a sample in its own right,
+## not an exclusion - see 001n's header. Reporting only main_entity would hide
+## the debt-only filers as though they were mistakes.
 ES <- paste0(SD, "/entity_screen.parquet")
 if (file.exists(ES)) {
-  es <- arrow::read_parquet(ES) |> select(cik10 = cik10, main_entity)
+  es <- arrow::read_parquet(ES)
+  keepc <- intersect(c("cik10", "main_entity", "debt_only", "sample_group",
+                       "in_extract_scope"), names(es))
   st <- st |>
     mutate(cik10 = sprintf("%010d", suppressWarnings(as.integer(cik)))) |>
-    left_join(es, by = "cik10") |>
-    mutate(main_entity = coalesce(main_entity, FALSE)) |>
+    left_join(es |> select(all_of(keepc)), by = "cik10") |>
+    mutate(across(any_of(c("main_entity", "debt_only", "in_extract_scope")),
+                  ~ coalesce(.x, FALSE))) |>
     select(-cik10)
+  if (!"sample_group" %in% names(st))
+    st$sample_group <- ifelse(st$main_entity, "listed equity", "excluded")
+  st$sample_group <- coalesce(st$sample_group, "excluded")
 } else {
   st$main_entity <- NA
+  st$debt_only <- NA
+  st$sample_group <- NA_character_
+  st$in_extract_scope <- NA
 }
 
 write_csv(st, paste0(OD, "/footing_status.csv"))
@@ -127,6 +141,20 @@ if (isTRUE(any(st$entity_mismatch))) {
   cat(sprintf("   Of them, %d also foot cleanly and would look perfect.\n",
               sum(em$status == "ok")))
   print(as.data.frame(em |> count(coname, entity_named, sort = TRUE)), row.names = FALSE)
+}
+
+if (!all(is.na(st$sample_group))) {
+  cat("\n--- does it foot, by sample group ---\n")
+  print(table(sample = st$sample_group, status = st$status))
+  for (g in sort(unique(st$sample_group))) {
+    sg <- st |> filter(sample_group == g)
+    cat(sprintf("%-20s %5d filings  %5.1f%% clean  %5d in the scan queue\n",
+                g, nrow(sg), 100 * mean(sg$status == "ok"),
+                sum(sg$status != "ok")))
+  }
+  cat("'excluded' filings were transcribed before the screen existed. They are\n")
+  cat("kept and labelled rather than deleted - the text cost tokens already,\n")
+  cat("and a later decision may want them back.\n")
 }
 
 if (nrow(q)) {

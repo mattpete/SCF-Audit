@@ -1719,6 +1719,10 @@ say why both are needed:
 | `001m` entity mismatch | the block is some OTHER company's statement | 54 of 1,006 blocks | **53** |
 | `001n` main reporting entity | the FILER is not a main reporting entity | 128 of 953 filings | **125** |
 
+(That 128 is as first measured. 74 of them turned out to be debt-only utility
+operating companies, which are now a labelled sample rather than an exclusion —
+see below — leaving 54 genuinely excluded.)
+
 Every arithmetic check tests a statement against itself, and a parent's or a
 subsidiary's statement is perfectly self-consistent. So both classes would have
 entered the dataset silently, and in volume — 52 of the 54 mismatches were one
@@ -1795,16 +1799,72 @@ in each direction: `HERTZ CORP` (0000047129, the subsidiary) is dropped and
 TRUST` is kept on code 48 while `VORNADO REALTY LP`, its operating partnership,
 still drops.
 
-The screen runs in `inv_todo`, so subsidiaries are never claimed. **Of the
-752,531 filings whose text is collected but not yet transcribed, 37.8% are out
-of sample — about 2.4 billion tokens not spent**, leaving 468,234 in sample at
-roughly 4.0 billion. Correcting the share-code band moved that from 45.5% to
-41.2% of the whole inventory, so most of the saving survived the fix.
+#### The screen is a LABEL, not a gate — and debt-only filers are a sample
 
-Neither screen changed the 953 filings already transcribed: the 128 out-of-sample
-ones are genuine subsidiaries and co-ops, not REITs. In-sample result so far:
-**825 filings, 92.6% clean, 61 in the scan queue, 2 wrong-entity blocks left**
-(down from 54).
+The first build used one column for two different questions, which quietly
+turned a sample screen into a spending gate and threw away a population worth
+studying. They are now separate, and the distinction matters when writing any
+test:
+
+| column | question | use it for |
+|---|---|---|
+| `main_entity` | does this filer have listed shares? | **filter on this** for anything needing a share price |
+| `in_extract_scope` | is this filing worth paying to transcribe? | what `inv_todo` hands out |
+| `sample_group` | `listed equity` / `debt-only utility` / `excluded` | reporting, and splitting the samples |
+
+**Why debt-only filers are a sample rather than waste** (Matt, 2026-11-29: "if
+they have public debt... that could be a good outcome to test. Maybe we just
+know to filter out for stock return tests"). A wholly-owned subsidiary with
+registered public debt has bondholders, covenants and a credit rating, and CFO
+is a direct covenant input. It has no equity analysts and no share price, so
+the cash flow statement carries relatively *more* of what its only investors
+can see. It also makes the project's question cross-sectional: do debt-only
+filers show more silent revisions because nobody is watching, or fewer because
+the statement matters more to the people who are? Either answer is a result.
+
+**Only the utilities are taken, and the reason is identification, not cost.**
+Among filers with no listed equity, those in operating industries cannot be
+told apart with anything staged here. The largest filings in that group are
+`NBCUniversal Media LLC` and `Hughes Satellite Systems Corp` — exactly the case
+above — sitting beside `HealthLynked`, `Propanc Biopharma` and `MariMed`, which
+are micro-caps quoted over the counter and not the case at all. Both kinds file
+1,000KB+ 10-Ks and neither appears in CRSP, so filing size does not separate
+them and the equity data cannot. Settling it needs a bond dataset (Mergent
+FISD) to confirm registered public debt; that is **not staged**.
+
+SIC 49 is the one slice where the question answers itself: a regulated utility
+operating company with no traded shares is debt-financed by construction.
+**494 filers, 13,169 filings still to transcribe, ~0.11bn tokens** — against
+the 3.98bn the listed sample costs. Their 10-Ks run a median 319KB of text
+against 126KB for the rest of the excluded pile, which is what a substantial
+operating business looks like. These are also the firms accounting papers
+routinely drop; here that is the point, since they are a deliberately chosen
+debt-financed sample rather than contamination left in an equity sample.
+
+**The limit of the rule, stated plainly:** `ALASKA AIRLINES INC` is the same
+kind of filer — a wholly-owned subsidiary with public debt — and it stays
+excluded, because SIC 45 gives no way to tell it from an OTC micro-cap. The
+rule catches the utilities and nothing else. Widening it needs FISD.
+
+**Already measured on the 953 transcribed:** 74 are debt-only utilities and
+they foot **98.6%** clean, against 92.6% for the listed sample. Bigger, more
+carefully prepared statements, and no evidence that they are harder to read.
+
+#### Where the token budget stands
+
+| sample group | filings to transcribe | filers | tokens |
+|---|---|---|---|
+| listed equity | 468,234 | 11,130 | 3.98bn |
+| debt-only utility | 13,169 | 392 | 0.11bn |
+| **in scope** | **481,403** | | **4.09bn** |
+| excluded | 271,128 | 10,896 | 2.30bn not spent |
+
+Neither screen changed the 953 filings already transcribed: the out-of-sample
+ones are genuine subsidiaries, co-ops and shells, not REITs. Filings
+transcribed before the screen existed are **kept and labelled `excluded`**
+rather than deleted — the tokens are already spent and a later decision may
+want them back. Result on the listed sample so far: **825 filings, 92.6% clean,
+61 in the scan queue, 2 wrong-entity blocks left** (down from 54).
 
 **Text collection is finished.** 753,484 filings have their chunk text and
 26,880 hold no printed statement (mostly amendments that do not reprint the

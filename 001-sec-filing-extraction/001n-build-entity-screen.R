@@ -224,14 +224,22 @@ eq_names <- sn |> filter(is_keep, listed) |>
 
 ip <- paste0(SD, "/inventory/filing_inventory.parquet")
 if (file.exists(ip)) {
-  filers <- read_parquet(ip) |>
-    select(cik, coname) |> mutate(cik10 = pad(cik)) |>
-    filter(!is.na(cik10)) |> distinct(cik10, coname) |>
+  invf <- read_parquet(ip) |>
+    select(cik, coname, sic2) |> mutate(cik10 = pad(cik)) |>
+    filter(!is.na(cik10))
+  ## the filer's usual industry, for the debt-only group below. Modal rather
+  ## than first: a filer's SIC can change across 20 years of filings and the
+  ## first one is whichever year sorts first, not the one that describes it.
+  modal_sic <- invf |> filter(!is.na(sic2)) |> count(cik10, sic2) |>
+    group_by(cik10) |> slice_max(n, n = 1, with_ties = FALSE) |>
+    ungroup() |> select(cik10, sic2)
+  filers <- invf |> distinct(cik10, coname) |>
     mutate(name_key = norm_name(coname),
            name_equity = name_key %in% eq_names$name_key) |>
     group_by(cik10) |>
     summarise(filed_as = first(coname), name_equity = any(name_equity),
-              .groups = "drop")
+              .groups = "drop") |>
+    left_join(modal_sic, by = "cik10")
   ## EVERY LOGICAL COLUMN GOES IN THIS across(). A column left out comes back
   ## NA for CIKs that only the inventory knows about, and NA poisons any later
   ## sum or filter silently - the same defect that bit 001b line 382.
@@ -242,12 +250,54 @@ if (file.exists(ip)) {
 } else {
   screen$filed_as <- NA_character_
   screen$name_equity <- FALSE
+  screen$sic2 <- NA_character_
   warning("no inventory at ", ip, " - name-match path skipped, so the screen ",
           "will drop reorganised filers such as Xerox and Apache. Run 001a.")
 }
 
 ## KEEP on either path. See the header: a wrong keep costs tokens, a wrong drop
 ## costs a firm, so the union is the right side to err on.
+## TWO DIFFERENT QUESTIONS, AND CONFLATING THEM WAS THE ORIGINAL MISTAKE.
+##   main_entity       does this filer have listed shares? Use it to FILTER,
+##                     in the analysis, for anything needing a stock price.
+##   in_extract_scope  is this filing worth paying to transcribe?
+## The first build used one column for both, which silently turned a sample
+## screen into a spending gate and threw away a population worth studying.
+##
+## WHY DEBT-ONLY FILERS ARE A SAMPLE, NOT WASTE (Matt, 2026-11-29: "if they
+## have public debt... that could be a good outcome to test. Maybe we just
+## know to filter out for stock return tests"). A wholly-owned subsidiary with
+## registered public debt has bondholders, covenants and a credit rating, and
+## CFO is a direct covenant input. It has no equity analysts and no share
+## price, so the cash flow statement carries relatively MORE of what its only
+## investors can see. It also makes the project's question cross-sectional:
+## do debt-only filers show more silent revisions because nobody is watching,
+## or fewer because the statement matters more to the people who are? Either
+## answer is a result.
+##
+## ONLY THE UTILITIES ARE TAKEN, AND THE REASON IS IDENTIFICATION, NOT COST.
+## Among filers with no listed equity, the ones in operating industries cannot
+## be told apart with anything staged here. The largest filings in that group
+## are NBCUniversal Media LLC and Hughes Satellite Systems - exactly the case
+## above - sitting beside HealthLynked, Propanc Biopharma and MariMed, which
+## are micro-caps quoted over the counter and not the case at all. Both kinds
+## file 1,000KB+ 10-Ks and neither appears in CRSP, so size does not separate
+## them and the equity data cannot. Settling it needs a bond dataset (Mergent
+## FISD) to confirm registered public debt; that is not staged.
+##
+## SIC 49 is the one slice where the question answers itself: a regulated
+## utility operating company with no traded shares is debt-financed by
+## construction - Tucson Electric Power, Texas-New Mexico Power, Atlantic City
+## Electric, Old Dominion Electric Cooperative. 393 filers, 11,591 filings,
+## median 319KB of text against 126KB for the rest of the excluded pile, which
+## is what a real operating business looks like. ~0.1bn tokens against the
+## 4.0bn the listed sample costs.
+##
+## These are also the firms accounting papers routinely drop. Here that is the
+## point: they are a deliberately chosen debt-financed sample, labelled as
+## such, not an equity sample with contamination left in.
+DEBT_ONLY_SIC <- "49"
+
 screen <- screen |>
   mutate(main_entity = traded_equity | name_equity,
          ## the three deferred bands, TRUE only where they would ADD the filer.
@@ -255,10 +305,16 @@ screen <- screen |>
          ## no WRDS pull: that is the whole reason they are columns.
          would_add_cef  = eq_cef  & !main_entity,
          would_add_adr  = eq_adr  & !main_entity,
-         would_add_unit = eq_unit & !main_entity) |>
-  select(cik10, gvkey, comp_name, crsp_name, filed_as, shrcds,
+         would_add_unit = eq_unit & !main_entity,
+         ## no listed equity, regulated utility => debt-financed by construction
+         debt_only = !main_entity & coalesce(sic2, "") == DEBT_ONLY_SIC,
+         sample_group = case_when(main_entity ~ "listed equity",
+                                  debt_only   ~ "debt-only utility",
+                                  TRUE        ~ "excluded"),
+         in_extract_scope = main_entity | debt_only) |>
+  select(cik10, gvkey, comp_name, crsp_name, filed_as, sic2, shrcds,
          in_compustat, has_common, has_reit, on_exch, traded_equity,
-         name_equity, main_entity,
+         name_equity, main_entity, debt_only, sample_group, in_extract_scope,
          eq_cef, eq_adr, eq_unit, would_add_cef, would_add_adr, would_add_unit)
 
 write_parquet(screen, paste0(SD, "/entity_screen.parquet"))
@@ -273,6 +329,15 @@ cat(sprintf("  kept via the name match too: %6d (of which %d ONLY by name)\n",
             sum(screen$name_equity), sum(screen$name_equity & !screen$traded_equity)))
 cat(sprintf("  main_entity TRUE overall   : %6d (%.1f%%)\n",
             sum(screen$main_entity), 100 * mean(screen$main_entity)))
+
+cat("\n--- sample groups (main_entity is NOT the extraction gate) ---\n")
+print(as.data.frame(screen |> count(sample_group, name = "filers") |>
+                      arrange(desc(filers))), row.names = FALSE)
+cat(sprintf("\n  in_extract_scope (worth transcribing): %6d filers\n",
+            sum(screen$in_extract_scope)))
+cat("  Use main_entity, NOT in_extract_scope, for anything needing a share\n")
+cat("  price: the debt-only filers have no stock and would drop the sample\n")
+cat("  silently if they reached a returns test.\n")
 
 cat("\n--- bands flagged but NOT kept (Matt has not ruled on these) ---\n")
 cat(sprintf("  closed-end funds           : %6d filers would be added\n",
