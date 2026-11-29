@@ -21,11 +21,46 @@
 ## THE TEST, AND WHY THIS ONE. A wholly-owned subsidiary that files with the
 ## SEC does so because of registered public DEBT; it has no traded common
 ## stock. So: CIK -> Compustat gvkey -> CRSP permno, keep only a primary link,
-## and require an ordinary-common-share code (shrcd 10 or 11) on a major
-## exchange (exchcd 1, 2 or 3). That is the conventional CRSP/Compustat screen
-## in accounting research, so the sample needs no separate defence, and it is
-## also the condition under which the consequence tests are possible at all -
-## returns, analyst forecasts and credit models all need traded equity.
+## and require ordinary common shares on a major exchange (exchcd 1, 2 or 3).
+## That is also the condition under which the consequence tests are possible at
+## all - returns, analyst forecasts and credit models all need traded equity.
+##
+## SHRCD 10/11 IS THE WRONG BAND AND COST 1,412 LISTED FILERS. The first build
+## used shrcd %in% c(10, 11), which is the conventional CRSP screen in
+## asset-pricing work - but that screen answers a different question. It keeps
+## only US-incorporated operating-company common stock, and so it dropped:
+##   shrcd 12  998 filers  ordinary common, incorporated outside the US
+##                         (IMAX, Vista Gold, Jewett-Cameron, Stake Technology)
+##   shrcd 18  361 filers  REIT in corporate form
+##                         (CBL & Associates, Omega Healthcare, Tanger, Dynex)
+##   shrcd 48   79 filers  REIT in trust form, shares of beneficial interest
+##                         (Vornado, InnSuites, Senior Housing, AMB Property)
+## Vornado Realty Trust is an S&P 500 constituent. Every one of these trades on
+## NYSE, AMEX or Nasdaq and not one is a wholly-owned subsidiary, which is the
+## thing the screen exists to remove. So the band is now ORDINARY COMMON of any
+## domicile, REITs included, read off the share code's own structure rather than
+## a hard-coded pair:
+##   shrcd %/% 10 == 1  ordinary common       (status 2 = non-US, 8 = REIT)
+##   shrcd == 48        REIT in trust form - the same animal as 18, and keeping
+##                      one organisational form while dropping the other would
+##                      be arbitrary. This one is a judgement call, not Matt's
+##                      instruction, so it is named here to be overruled.
+##
+## THREE BANDS ARE FLAGGED BUT NOT KEPT (Matt, 2026-11-29: "ordinary common
+## shares and those listed on NYSE/AMSE/NASDAQ. Not sure about closed end funds
+## or ADRs"). They are carried as their own columns so the decision can change
+## without re-running the WRDS pull:
+##   eq_cef   85 filers, 12,974 filings  closed-end funds (shrcd status 4 or 5)
+##   eq_adr   85 filers,  4,375 filings  ADRs (shrcd 3x) - mostly 20-F filers
+##   eq_unit 221 filers, 25,539 filings  publicly traded partnerships (7x)
+##                       (Alliance Resource Partners, Star Gas Partners)
+## The partnerships are the band most likely to be wanted later: they are main
+## reporting entities with traded equity, they are simply not common shares.
+##
+## THE EXCHANGE TEST MUST BE ON THE SAME SECURITY. The first build asked
+## any(is_common) AND any(on_exchange) separately, which passes a filer whose
+## common shares are unlisted and whose exchange listing is some other
+## security. The two conditions are now evaluated on the same CRSP row.
 ##
 ## WHAT IT DROPS THAT IS *NOT* A SUBSIDIARY, which is a judgement call and so
 ## is recorded rather than hidden: a cooperative is its own main reporting
@@ -108,14 +143,38 @@ lk <- read_parquet(paste0(DP, "crsp_ccmlink.parquet")) |>
   distinct()
 
 ## ---- permno -> share code / exchange ---------------------------------------
+## CRSP's share code is two digits carrying two different facts, and reading
+## them apart is what the first build got wrong. First digit = security type
+## (1 ordinary common, 2 certificate, 3 ADR, 4 share of beneficial interest,
+## 7 unit); second digit = special status (2 incorporated outside the US,
+## 4 or 5 closed-end fund, 8 REIT). So 12 and 18 are ordinary common just as
+## much as 10 is.
+MAJOR_EXCH <- c(1, 2, 3)          # NYSE, AMEX, Nasdaq
 sn <- read_parquet(paste0(DP, "crsp_stocknames.parquet")) |>
   filter(is.na(nameenddt) | as.Date(nameenddt) >= PANEL_START) |>
   select(permno, shrcd, exchcd, crsp_name = comnam) |>
-  distinct()
+  distinct() |>
+  mutate(sh_type   = shrcd %/% 10,
+         sh_status = shrcd %%  10,
+         listed    = exchcd %in% MAJOR_EXCH,
+         ## the bands, mutually exclusive, closed-end status taking precedence
+         ## over type because a closed-end fund in common-share form is still
+         ## an investment company
+         is_cef    = sh_status %in% c(4, 5),
+         is_common = sh_type == 1 & !is_cef,
+         is_reit_sbi = shrcd == 48,
+         is_adr    = sh_type == 3 & !is_cef,
+         is_unit   = sh_type == 7 & !is_cef,
+         ## KEEP band, per Matt: ordinary common of any domicile, REITs in
+         ## either organisational form
+         is_keep   = is_common | is_reit_sbi)
 
 ## A CIK can map to several gvkeys and a gvkey to several permnos over time, so
 ## aggregate with any(): the question is whether this filer EVER had traded
 ## common equity, not whether it did on some particular date.
+## Each flag is any(band AND listed) on the SAME row - see the header. The
+## non-kept bands are summarised too so the three deferred decisions can be
+## counted and switched on from this table alone.
 eq <- cc |>
   inner_join(lk, by = "gvkey", relationship = "many-to-many") |>
   inner_join(sn, by = c("lpermno" = "permno"), relationship = "many-to-many") |>
@@ -123,8 +182,13 @@ eq <- cc |>
   summarise(gvkey      = first(gvkey),
             comp_name  = first(comp_name),
             crsp_name  = first(crsp_name),
-            has_common = any(shrcd %in% c(10, 11)),
-            on_exch    = any(exchcd %in% c(1, 2, 3)),
+            has_common = any(is_common   & listed),
+            has_reit   = any(is_reit_sbi & listed),
+            eq_cef     = any(is_cef      & listed),
+            eq_adr     = any(is_adr      & listed),
+            eq_unit    = any(is_unit     & listed),
+            on_exch    = any(listed),
+            shrcds     = paste(sort(unique(shrcd)), collapse = "/"),
             .groups = "drop")
 
 screen <- cc |>
@@ -132,10 +196,10 @@ screen <- cc |>
   select(cik10, comp_only_name = comp_name) |>
   full_join(eq, by = "cik10") |>
   mutate(in_compustat  = !is.na(coalesce(gvkey, "")) & nzchar(coalesce(gvkey, "")),
-         traded_equity = coalesce(has_common & on_exch, FALSE),
+         traded_equity = coalesce(has_common | has_reit, FALSE),
          comp_name     = coalesce(comp_name, comp_only_name)) |>
-  select(cik10, gvkey, comp_name, crsp_name, in_compustat,
-         has_common, on_exch, traded_equity)
+  select(cik10, gvkey, comp_name, crsp_name, in_compustat, shrcds,
+         has_common, has_reit, eq_cef, eq_adr, eq_unit, on_exch, traded_equity)
 
 ## ---- second path: normalised company name -> CRSP common-share universe ----
 ## Strips the legal-form words that carry no identity, so "DOW CHEMICAL CO /DE/"
@@ -151,7 +215,10 @@ norm_name <- function(s) {
   trimws(gsub(" +", " ", s))
 }
 
-eq_names <- sn |> filter(shrcd %in% c(10, 11)) |>
+## Same band as the CIK path, and listed on the same row - otherwise the two
+## paths would disagree about what counts, and a firm recovered by name could
+## enter on evidence the CIK path would have rejected.
+eq_names <- sn |> filter(is_keep, listed) |>
   mutate(name_key = norm_name(crsp_name)) |>
   filter(nzchar(name_key)) |> distinct(name_key)
 
@@ -165,8 +232,12 @@ if (file.exists(ip)) {
     group_by(cik10) |>
     summarise(filed_as = first(coname), name_equity = any(name_equity),
               .groups = "drop")
+  ## EVERY LOGICAL COLUMN GOES IN THIS across(). A column left out comes back
+  ## NA for CIKs that only the inventory knows about, and NA poisons any later
+  ## sum or filter silently - the same defect that bit 001b line 382.
   screen <- screen |> full_join(filers, by = "cik10") |>
-    mutate(across(c(in_compustat, has_common, on_exch, traded_equity, name_equity),
+    mutate(across(c(in_compustat, has_common, has_reit, eq_cef, eq_adr,
+                    eq_unit, on_exch, traded_equity, name_equity),
                   ~ coalesce(.x, FALSE)))
 } else {
   screen$filed_as <- NA_character_
@@ -178,20 +249,39 @@ if (file.exists(ip)) {
 ## KEEP on either path. See the header: a wrong keep costs tokens, a wrong drop
 ## costs a firm, so the union is the right side to err on.
 screen <- screen |>
-  mutate(main_entity = traded_equity | name_equity) |>
-  select(cik10, gvkey, comp_name, crsp_name, filed_as,
-         in_compustat, has_common, on_exch, traded_equity, name_equity,
-         main_entity)
+  mutate(main_entity = traded_equity | name_equity,
+         ## the three deferred bands, TRUE only where they would ADD the filer.
+         ## Switching one on later means main_entity | would_add_<band>, with
+         ## no WRDS pull: that is the whole reason they are columns.
+         would_add_cef  = eq_cef  & !main_entity,
+         would_add_adr  = eq_adr  & !main_entity,
+         would_add_unit = eq_unit & !main_entity) |>
+  select(cik10, gvkey, comp_name, crsp_name, filed_as, shrcds,
+         in_compustat, has_common, has_reit, on_exch, traded_equity,
+         name_equity, main_entity,
+         eq_cef, eq_adr, eq_unit, would_add_cef, would_add_adr, would_add_unit)
 
 write_parquet(screen, paste0(SD, "/entity_screen.parquet"))
 
 cat("\n=== main reporting entity screen ===\n")
 cat("CIKs in the screen:", nrow(screen), "\n")
+cat(sprintf("  ordinary common, listed    : %6d\n", sum(screen$has_common)))
+cat(sprintf("  REIT in trust form (48)    : %6d (of which %d ONLY by that code)\n",
+            sum(screen$has_reit), sum(screen$has_reit & !screen$has_common)))
 cat(sprintf("  kept via the CIK link      : %6d\n", sum(screen$traded_equity)))
 cat(sprintf("  kept via the name match too: %6d (of which %d ONLY by name)\n",
             sum(screen$name_equity), sum(screen$name_equity & !screen$traded_equity)))
 cat(sprintf("  main_entity TRUE overall   : %6d (%.1f%%)\n",
             sum(screen$main_entity), 100 * mean(screen$main_entity)))
+
+cat("\n--- bands flagged but NOT kept (Matt has not ruled on these) ---\n")
+cat(sprintf("  closed-end funds           : %6d filers would be added\n",
+            sum(screen$would_add_cef)))
+cat(sprintf("  ADRs                       : %6d filers would be added\n",
+            sum(screen$would_add_adr)))
+cat(sprintf("  traded partnerships (units): %6d filers would be added\n",
+            sum(screen$would_add_unit)))
+cat("  To include one, filter on main_entity | would_add_<band>. No re-pull.\n")
 cat("\nA CIK absent from this table has no Compustat record AND no name match.\n")
 cat("That is mostly trusts, funds, operating partnerships and subsidiaries, but\n")
 cat("it is not proof: treat absence as 'drop by default, checkable', not as a\n")

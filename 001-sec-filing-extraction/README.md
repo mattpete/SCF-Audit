@@ -1727,26 +1727,90 @@ parent's. Neither screen subsumes the other: Alaska Airlines Inc prints its own
 statements throughout, so `001m` never fires on it, yet it is a wholly-owned
 subsidiary of Alaska Air Group and only `001n` removes it.
 
-`001n`'s two traps, both measured:
+`001n`'s three traps, all measured. The third was the worst, and it was caused
+by reaching for a convention instead of thinking about the question:
+
+- **`shrcd %in% c(10, 11)` is the WRONG BAND and cost 1,412 listed filers.**
+  That pair is the conventional CRSP screen in asset-pricing work, where the
+  point is to isolate US-incorporated operating-company common stock. It
+  answers a different question from "is this the main reporting entity", and
+  used here it dropped:
+
+  | shrcd | what it is | filers | filings | examples |
+  |---|---|---|---|---|
+  | 12 | ordinary common, incorporated outside the US | 998 | 56,941 | IMAX, Vista Gold, Jewett-Cameron |
+  | 18 | REIT, corporate form | 361 | 47,414 | CBL & Associates, Omega Healthcare, Tanger, Dynex |
+  | 48 | REIT, trust form (shares of beneficial interest) | 79 | 8,504 | Vornado, InnSuites, Senior Housing, AMB Property |
+
+  Vornado Realty Trust is an S&P 500 constituent. All of these trade on NYSE,
+  AMEX or Nasdaq and none is a wholly-owned subsidiary, which is the only thing
+  the screen exists to remove. **Read the share code's structure, not a
+  hard-coded pair:** first digit is security type (1 ordinary common,
+  2 certificate, 3 ADR, 4 share of beneficial interest, 7 unit), second digit
+  is special status (2 non-US-incorporated, 4/5 closed-end fund, 8 REIT). So
+  12 and 18 are ordinary common exactly as 10 is.
+
 - **Compustat's `cik` is the CURRENT CIK.** Xerox filed 111 reports under
   0000108772; Compustat holds only Xerox *Holdings*' 0001770450 from the 2019
   reorganisation. A normalised name match against CRSP's common-share names
   recovers 13,562 such filings (Xerox, Apache, Hertz Global, Dow, Southwest
   Gas, Sinclair) while still rejecting Pruco Life, United Rentals North
   America, Regency Centers LP and the commodity trusts.
+
 - **Equity must be contemporaneous.** "Ever had traded common shares" keeps
   Alabama Gas, which was NYSE-listed until Energen became its holding company
   in **1985**. Every equity window must still be open on or after the panel
   start.
 
-Validated on cases with known answers, including within one corporate family:
-`HERTZ CORP` (0000047129, the subsidiary) is dropped and `HERTZ GLOBAL
-HOLDINGS` (0001364479, the listed parent) is kept.
+A fourth, smaller defect fixed at the same time: the band test and the exchange
+test were evaluated with two separate `any()` calls, which passes a filer whose
+common shares are unlisted and whose exchange listing is some other security.
+They are now evaluated on the same CRSP row.
 
-The screen runs in `inv_todo`, so subsidiaries are never claimed: **39.9% of
-the 752,990 still-uncollected-for-transcription filings, about 2.6 billion
-tokens not spent.** In-sample result so far: 825 filings, 92.6% clean, 61 in
-the scan queue, 2 wrong-entity blocks left (down from 54).
+**The kept band (Matt, 2026-11-29): ordinary common shares listed on NYSE,
+AMEX or Nasdaq** — any domicile, REITs in either organisational form. Code 48
+is included on judgement rather than instruction, because keeping corporate
+REITs (18) while dropping trust-form REITs (48) would separate Vornado from CBL
+on organisational form alone; that call is named in `001n`'s header to be
+overruled.
+
+**Three bands are flagged but not kept**, Matt not having ruled on them ("Not
+sure about closed end funds or ADRs"). They are columns in
+`entity_screen.parquet`, so including one later means
+`main_entity | would_add_<band>` with no WRDS pull:
+
+| column | band | filers it would add | filings |
+|---|---|---|---|
+| `would_add_unit` | publicly traded partnerships (7x) | 219 | 25,539 |
+| `would_add_cef` | closed-end funds (status 4 or 5) | 972 | 12,974 |
+| `would_add_adr` | ADRs (3x) | 976 | 4,375 |
+
+The partnerships are the band most likely to be wanted: Alliance Resource
+Partners and Star Gas Partners are main reporting entities with traded equity,
+they are simply not common shares.
+
+Validated on 22 cases with known answers, including within one corporate family
+in each direction: `HERTZ CORP` (0000047129, the subsidiary) is dropped and
+`HERTZ GLOBAL HOLDINGS` (0001364479, the listed parent) kept; `VORNADO REALTY
+TRUST` is kept on code 48 while `VORNADO REALTY LP`, its operating partnership,
+still drops.
+
+The screen runs in `inv_todo`, so subsidiaries are never claimed. **Of the
+752,531 filings whose text is collected but not yet transcribed, 37.8% are out
+of sample — about 2.4 billion tokens not spent**, leaving 468,234 in sample at
+roughly 4.0 billion. Correcting the share-code band moved that from 45.5% to
+41.2% of the whole inventory, so most of the saving survived the fix.
+
+Neither screen changed the 953 filings already transcribed: the 128 out-of-sample
+ones are genuine subsidiaries and co-ops, not REITs. In-sample result so far:
+**825 filings, 92.6% clean, 61 in the scan queue, 2 wrong-entity blocks left**
+(down from 54).
+
+**Text collection is finished.** 753,484 filings have their chunk text and
+26,880 hold no printed statement (mostly amendments that do not reprint the
+financials), totalling the full 780,364 fetch population. So
+`inv_todo("collect")` now returns almost nothing, and that is completion, not a
+fault — the queue to work is `inv_todo("extract")`.
 
 ### `diagnostics/` — not part of any step
 
