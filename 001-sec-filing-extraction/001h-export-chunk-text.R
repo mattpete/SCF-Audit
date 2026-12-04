@@ -34,7 +34,7 @@ suppressMessages({library(DBI); library(RPostgres); library(keyring)
 ## PILOT names the run's cache directory, as in 001c/d/g/m/k. ONLY_N pulls the
 ## text for a random N filings instead of all of them, which is what a review
 ## sample needs - the full pull is a long remote job for text nobody will read.
-PILOT  <- Sys.getenv("PILOT", "pilot-2026-11")
+PILOT  <- Sys.getenv("PILOT", "001c-001h-locator-pilot")
 ONLY_N <- as.integer(Sys.getenv("ONLY_N", "0"))
 SP  <- paste0(Sys.getenv("SEC_DATA_PATH"), "/", PILOT, "/cache/")
 OUT <- paste0(Sys.getenv("SEC_DATA_PATH"), "/", PILOT, "/extract/")

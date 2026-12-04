@@ -2,9 +2,9 @@
 ## 001b  FOOTING STATUS, ONE ROW PER FILING               step 001, substep n
 ## Reads everything filed so far and says, per filing, whether its cash flow
 ## statement adds up - and if not, which of the two different problems it has.
-## In : rows-foot/   the per-column footing check 001m writes
-## Out: extract-status/footing_status.csv   one row per filing, every batch
-##      extract-status/scan_queue.csv       the ones needing a human or a re-read
+## In : 001l-footing-checks/   the per-column footing check 001m writes
+## Out: 001n-extract-status/footing_status.csv   one row per filing, every batch
+##      001n-extract-status/scan_queue.csv       the ones needing a human or a re-read
 ## ============================================================================
 ## WHY A SEPARATE SCRIPT. The footing check runs per batch, so its escalate /
 ## review lists only ever describe the batch just filed. This rebuilds the
@@ -31,8 +31,8 @@ suppressPackageStartupMessages({
 })
 
 SD <- Sys.getenv("SEC_DATA_PATH"); stopifnot(nzchar(SD))
-FD <- paste0(SD, "/rows-foot")
-OD <- paste0(SD, "/extract-status")
+FD <- paste0(SD, "/001l-footing-checks")
+OD <- paste0(SD, "/001n-extract-status")
 if (!dir.exists(FD)) stop("nothing filed yet: no ", FD)
 dir.create(OD, recursive = TRUE, showWarnings = FALSE)
 
@@ -91,7 +91,7 @@ if (file.exists(EF)) {
 ## sample it belongs to, and "debt-only utility" is a sample in its own right,
 ## not an exclusion - see 001b's header. Reporting only main_entity would hide
 ## the debt-only filers as though they were mistakes.
-ES <- paste0(SD, "/entity_screen.parquet")
+ES <- paste0(SD, "/001b-entity-screen/entity_screen.parquet")
 if (file.exists(ES)) {
   es <- arrow::read_parquet(ES)
   keepc <- intersect(c("cik10", "main_entity", "debt_only", "sample_group",

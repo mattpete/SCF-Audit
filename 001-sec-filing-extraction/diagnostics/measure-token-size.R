@@ -1,6 +1,6 @@
 ## Actual characters in the chosen chunks (the real driver of token cost).
 suppressMessages({library(keyring); library(ssh)})
-SP <- paste0(Sys.getenv("SEC_DATA_PATH"), "/pilot-2026-11/cache/")
+SP <- paste0(Sys.getenv("SEC_DATA_PATH"), "/001c-001h-locator-pilot/cache/")
 pk <- readRDS(paste0(SP, "pick9.rds"))
 pk <- pk[order(pk$wrdsfname), ]
 cat("chunks:", nrow(pk), "\n")

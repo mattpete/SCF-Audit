@@ -61,8 +61,8 @@ MAX_WAVES <- as.integer(Sys.getenv("MAX_WAVES", "0"))
 MAX_FAILS <- as.integer(Sys.getenv("MAX_FAILS", "3"))
 SD  <- Sys.getenv("SEC_DATA_PATH"); stopifnot(nzchar(SD))
 RS  <- file.path(R.home("bin"), "Rscript")
-RUN <- paste0(SD, "/waves/run-log.csv")
-dir.create(paste0(SD, "/waves"), recursive = TRUE, showWarnings = FALSE)
+RUN <- paste0(SD, "/001i-collection-waves/run-log.csv")
+dir.create(paste0(SD, "/001i-collection-waves"), recursive = TRUE, showWarnings = FALSE)
 
 ## THE RUN LOG GAINED A COLUMN, so an old one has to move aside rather than be
 ## appended to. write_csv(append = TRUE) does not check the header: it would
@@ -87,7 +87,7 @@ if (file.exists(RUN)) {
 ## `left` permanently above zero and loop until MAX_FAILS, so both stages
 ## count towards done and `collected` is reported separately.
 remaining <- function() {
-  lg <- list.files(paste0(SD, "/inventory/logs"), pattern = "^progress_.*\\.csv$",
+  lg <- list.files(paste0(SD, "/001a-filing-inventory/logs"), pattern = "^progress_.*\\.csv$",
                    full.names = TRUE)
   st <- bind_rows(lapply(lg, function(f) {
     d <- try(read_csv(f, col_types = cols(.default = col_character())), silent = TRUE)

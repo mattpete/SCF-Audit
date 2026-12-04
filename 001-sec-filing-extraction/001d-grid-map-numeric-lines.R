@@ -20,7 +20,7 @@
 ## ============================================================================
 source("001-sec-filing-extraction/000-grid-helpers.R")
 
-PILOT <- Sys.getenv("PILOT", "pilot-2026-11")
+PILOT <- Sys.getenv("PILOT", "001c-001h-locator-pilot")
 SP    <- paste0(Sys.getenv("SEC_DATA_PATH"), "/", PILOT, "/cache/")
 SUF   <- Sys.getenv("OUT_SUFFIX", "")
 SRC   <- "001-sec-filing-extraction/001d-map-numeric-lines.R"

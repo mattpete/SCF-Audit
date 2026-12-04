@@ -12,7 +12,7 @@
 ## only to make a full-population pass take hours instead of days.
 ##
 ## Config, all via environment variables so nothing here needs editing:
-##   PILOT       which cache directory          (default pilot-2026-11)
+##   PILOT       which cache directory          (default 001c-001h-locator-pilot)
 ##   FILE_LIST   an .rds/.txt of wrdsfnames to scan instead of dev_d/loc_d
 ##   OUT_SUFFIX  appended to the output name    (use for verification runs)
 ##   GRID_TASKS  slices                         (default 100)
@@ -21,7 +21,7 @@
 ## ============================================================================
 source("001-sec-filing-extraction/000-grid-helpers.R")
 
-PILOT <- Sys.getenv("PILOT", "pilot-2026-11")
+PILOT <- Sys.getenv("PILOT", "001c-001h-locator-pilot")
 SP    <- paste0(Sys.getenv("SEC_DATA_PATH"), "/", PILOT, "/cache/")
 SUF   <- Sys.getenv("OUT_SUFFIX", "")
 SRC   <- "001-sec-filing-extraction/001c-scan-statement-markers.R"

@@ -16,18 +16,18 @@
 ##
 ## HOW TO RUN IT. Produce both halves on the same sample, then compare:
 ##
-##   PILOT=holdout-2026-11 Rscript 001-sec-filing-extraction/001c-scan-statement-markers.R
-##   PILOT=holdout-2026-11 OUT_SUFFIX=_grid Rscript 001-sec-filing-extraction/001c-grid-scan-statement-markers.R
+##   PILOT=001x-holdout-sample Rscript 001-sec-filing-extraction/001c-scan-statement-markers.R
+##   PILOT=001x-holdout-sample OUT_SUFFIX=_grid Rscript 001-sec-filing-extraction/001c-grid-scan-statement-markers.R
 ##   ... same for 001d and 001e ...
-##   PILOT=holdout-2026-11 Rscript 001-sec-filing-extraction/001z-verify-grid-matches-ssh.R
+##   PILOT=001x-holdout-sample Rscript 001-sec-filing-extraction/001z-verify-grid-matches-ssh.R
 ##
-## The SSH halves already exist for holdout-2026-11, so in practice only the
+## The SSH halves already exist for 001x-holdout-sample, so in practice only the
 ## _grid halves need running.
 ##
 ## A PASS HERE IS THE WHOLE LICENCE TO USE THE GRID SCRIPTS. Run it again after
 ## touching any pattern, either scan's parse loop, or the helpers.
 ## ============================================================================
-PILOT <- Sys.getenv("PILOT", "holdout-2026-11")
+PILOT <- Sys.getenv("PILOT", "001x-holdout-sample")
 SP <- paste0(Sys.getenv("SEC_DATA_PATH"), "/", PILOT, "/cache/")
 stopifnot(nzchar(Sys.getenv("SEC_DATA_PATH")))
 cat("comparing in", SP, "\n\n")

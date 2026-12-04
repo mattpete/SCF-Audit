@@ -3,10 +3,10 @@
 ## Claims N filings from the inventory, scans / locates / pulls their statement
 ## text, files the text into the permanent year-partitioned store, and records
 ## the filings as collected.
-## In : inventory/filing_inventory.parquet + inventory/logs/progress_*.csv
-## Out: chunktext/year=YYYY/<wave>-part-N.parquet   (permanent, accumulates)
-##      waves/<wave>/cache/chunks_hdr.rds           (the line ranges, kept)
-##      inventory/logs/progress_{SCF_WHO}.csv       (appended: stage collected)
+## In : 001a-filing-inventory/filing_inventory.parquet + 001a-filing-inventory/logs/progress_*.csv
+## Out: 001i-statement-text/year=YYYY/<wave>-part-N.parquet   (permanent, accumulates)
+##      001i-collection-waves/<wave>/cache/chunks_hdr.rds           (the line ranges, kept)
+##      001a-filing-inventory/logs/progress_{SCF_WHO}.csv       (appended: stage collected)
 ## ============================================================================
 ## WHO DOES WHAT (Matt, 2026-11-20). Matt collects the text for EVERY filing -
 ## so this script defaults to MINE_ONLY=FALSE and ignores the inventory's
@@ -49,9 +49,9 @@ DRY_RUN   <- identical(Sys.getenv("DRY_RUN", ""), "1")
 
 SD    <- Sys.getenv("SEC_DATA_PATH")
 stopifnot(nzchar(SD))
-PILOT <- paste0("waves/", WAVE)
+PILOT <- paste0("001i-collection-waves/", WAVE)
 SP    <- paste0(SD, "/", PILOT, "/cache/")
-CHUNK <- paste0(SD, "/chunktext")
+CHUNK <- paste0(SD, "/001i-statement-text")
 RS    <- file.path(R.home("bin"), "Rscript")
 t_all <- Sys.time()
 
@@ -82,7 +82,7 @@ cat(strrep("=", 70), "\n")
 ## 70,398 never-attempted filings stuck behind them. RETRY_NOTEXT=1 ignores
 ## the notext side, for re-attempting a written-off set after a locator change.
 logged_done <- function(stages = c("collected", "notext")) {
-  lg <- list.files(paste0(SD, "/inventory/logs"), pattern = "^progress_.*\\.csv$",
+  lg <- list.files(paste0(SD, "/001a-filing-inventory/logs"), pattern = "^progress_.*\\.csv$",
                    full.names = TRUE)
   if (!length(lg)) return(character(0))
   out <- unlist(lapply(lg, function(f) {
@@ -257,7 +257,7 @@ if (nrow(bad)) inv_log(bad, "notext", note = WAVE)
 ## Three classes of leftover, and only one is worth keeping:
 ##   markers / numeric map   31 KB per filing, rebuildable from the raw files
 ##   candtext + candidates   ~20 KB per filing, and a DUPLICATE of what was
-##                           just written to chunktext/ - at full scale that is
+##                           just written to 001i-statement-text/ - at full scale that is
 ##                           15 GB of the same text stored twice, syncing to
 ##                           every collaborator, which is the whole thing this
 ##                           store exists to avoid

@@ -27,7 +27,7 @@ suppressMessages({library(jsonlite); library(dplyr); library(tidyr)
 ## Point TIDY_IN / TIDY_OUT at a scratch copy to dry-run the frame on a handful
 ## of extractions without writing into the real output folder.
 SP  <- Sys.getenv("TIDY_OUT",
-         paste0(Sys.getenv("SEC_DATA_PATH"), "/pilot-2026-11/extract/"))
+         paste0(Sys.getenv("SEC_DATA_PATH"), "/001c-001h-locator-pilot/extract/"))
 stopifnot(nzchar(Sys.getenv("SEC_DATA_PATH")))
 IN  <- Sys.getenv("TIDY_IN", paste0(SP, "extracted.jsonl"))
 if (!file.exists(IN)) stop("no ", IN, " - run legacy/extract-statements.py fetch first")

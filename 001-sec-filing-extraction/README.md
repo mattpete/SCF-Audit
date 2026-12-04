@@ -186,7 +186,7 @@ and one person's afternoon gone. So:
 - **Nobody writes the inventory.** It is a cached join, rebuilt by re-running
   `001a`.
 - Progress lives in **append-only per-person logs**,
-  `inventory/logs/progress_{SCF_WHO}.csv`. You write only your own file.
+  `001a-filing-inventory/logs/progress_{SCF_WHO}.csv`. You write only your own file.
 - `001a` reads every log it finds and derives `collected` / `extracted` from
   them. Delete the inventory and rebuild: the logs restore exactly where
   everyone was.
@@ -217,7 +217,7 @@ text in a column in parquet, partitioned by year — about 31,000 filings and
 260 MB per year, 25 files.
 
 Keep a **working folder of loose `.txt`** for the batch you are about to hand
-to a model, though. That is what `holdout-2026-11/extract/chunktext/` is, and
+to a model, though. That is what `001x-holdout-sample/extract/001i-statement-text/` is, and
 it is how the step-3 extraction is actually done.
 
 Disk is not the constraint. Those same 679 lines per filing are the tokens
@@ -274,18 +274,38 @@ relabelling, splits and merges. Harder than the extraction.
 variable, so this work shares no storage and no path setting with the XBRL
 pipeline in `Code/`. The Dropbox originals were copied, not deleted.
 
+**Every folder is named for the script that writes it** (renamed 4 December
+2026; before that the names were descriptive but gave no clue which step owned
+them, and four were date-stamped).
+
 ```
 {SEC_DATA_PATH}/
-    pilot-2026-11/
-        cache/     49 .rds files  <-- the irreplaceable part, see the sample note below
-        scripts/   84 .R files, as originally written
-        logs/      27 console captures
-        extract/   created by legacy/export-chunk-text-approach-a: chunks.jsonl, batch-state.json, extracted.jsonl
-        ledger.db  the SQLite inventory - designed, not built yet
-        rows/      extracted line items, parquet partitioned by fiscal year
-        README.md  copy of this file as of the move
-    walmart/       the 50-block worked example plus manifest.csv
+    001a-filing-inventory/      filing_inventory.parquet + logs/progress_{who}.csv
+    001b-entity-screen/         entity_screen.parquet
+    001c-001h-locator-pilot/    the 500-filing locator development set
+        cache/                  49 .rds -- dev_d.rds and loc_d.rds are IRREPLACEABLE, see the sample note below
+        extract/                candidates.jsonl, candtext.rds
+        REVIEW/                 the hand-scored locator audits
+        _archive-pre-2026-11-16/
+    001i-statement-text/        3 GB, the collected filing text, partitioned by year
+    001i-collection-waves/      per-wave line ranges + run-log.csv
+    001k-extract-batches/{batch}/
+        src/c###.txt            the statement text handed to the model
+        res/c###.json           what the model wrote
+        manifest.csv            idx -> filing
+        scf_text_lines.csv      the batch's line items, readable
+    001l-line-items/            the line-item dataset, parquet by year
+    001l-footing-checks/        one row per filing x statement x period column
+    001n-extract-status/        footing_status.csv, scan_queue.csv, entity_flags.csv
+    001x-holdout-sample/        the fresh-filings holdout
+    _validation-walmart/        the 50-block worked example plus manifest.csv
+    _archive/                   superseded November test runs; nothing reads it
 ```
+
+`001c-001h-locator-pilot/` is shared by scripts `001c` through `001h` (and by
+everything in `diagnostics/`), which is why it is named for a range rather than
+one script. `PILOT` overrides it, which is how `001x-holdout-sample` is run
+through the same code.
 
 `SEC_DATA_PATH` is set in `.Renviron` at the repo root, **with no trailing
 slash**:
@@ -297,7 +317,7 @@ SEC_DATA_PATH = "C:/Users/<you>/OneDrive - The University of Alabama/SCF Audit/S
 Scripts here resolve it as:
 
 ```r
-SP <- paste0(Sys.getenv("SEC_DATA_PATH"), "/pilot-2026-11/cache/")
+SP <- paste0(Sys.getenv("SEC_DATA_PATH"), "/001c-001h-locator-pilot/cache/")
 ```
 
 **Use `paste0`, not `file.path`.** `file.path()` strips a trailing slash --
@@ -388,7 +408,7 @@ Population from 2002 onward: **192,510 10-Ks and 532,242 10-Qs** (724,752).
 ## Step 1: the inventory (`001a-build-filing-inventory.R`)
 
 One row per **(accession, registrant CIK)** for every annual and quarterly
-report since 2002, written to `{SEC_DATA_PATH}/inventory/filing_inventory.parquet`.
+report since 2002, written to `{SEC_DATA_PATH}/001a-filing-inventory/filing_inventory.parquet`.
 Built from two WRDS tables: `wrdssec.wrds_forms` (the filing index) and
 `wrdssec.wrds_forms_reg`, which is one row per registrant per filing and the
 only place the SEC-assigned SIC appears.
@@ -775,7 +795,7 @@ re-aggregates, so the total never appears in the filing.
 
 Four rounds of ten located blocks, drawn at random across all three statements,
 printed exactly as the model would receive them and read one by one. Files are
-in `{SEC_DATA_PATH}/pilot-2026-11/REVIEW/locator-audit-2026-11-17/`, each with
+in `{SEC_DATA_PATH}/001c-001h-locator-pilot/REVIEW/locator-audit-2026-11-17/`, each with
 a scoring sheet. Verdicts: **GOOD** (the whole statement), **EXTRA** (the
 statement plus material dragged in with it), **CUT** (right statement, clipped),
 **WRONG** (not that statement at all). Only WRONG means coverage is overstated.
@@ -798,7 +818,7 @@ Each defect is written up in "The method, as it ended up" beside the rule that
 now prevents it. **Before loosening any of those rules, find the named case.**
 
 Earlier, weaker checks that still stand: five cash flow chunks read by hand
-(`logs/eyeball2.txt`) and all 25 Walmart 10-Ks in `{SEC_DATA_PATH}/walmart/`.
+(`logs/eyeball2.txt`) and all 25 Walmart 10-Ks in `{SEC_DATA_PATH}/_validation-walmart/`.
 
 Everything else is pattern-matching checking its own work.
 
@@ -1009,13 +1029,13 @@ errors before (3 of 10 wrong under B). No extraction has ever run.
 
 `001b`, `001c`, `001d`, `001e` and `001f` all take **`PILOT`**, an environment
 variable naming the cache directory under `SEC_DATA_PATH`; it defaults to
-`pilot-2026-11`. Without it a second run overwrites `dev_d.rds` and
+`001c-001h-locator-pilot`. Without it a second run overwrites `dev_d.rds` and
 `loc_d.rds`, which are the only record of which filings every number in this
 file refers to and cannot be regenerated.
 
 ```sh
-Rscript 001x-draw-holdout-sample.R                 # writes holdout-2026-11/
-export PILOT=holdout-2026-11
+Rscript 001x-draw-holdout-sample.R                 # writes 001x-holdout-sample/
+export PILOT=001x-holdout-sample
 Rscript 001c-scan-statement-markers.R              # remote, ~25 min
 Rscript 001d-map-numeric-lines.R                   # remote
 Rscript 001f-locate-anchored.R                     # the cash flow anchors
@@ -1452,7 +1472,7 @@ references to that track are always written with the `Code/` prefix.
 | script | runs | does |
 |---|---|---|
 | `000-inventory-helpers.R` | sourced | `inv()`, `inv_todo()`, `inv_log()`, `inv_progress()` — claim a batch and record it without two people writing the same file |
-| `001a-build-filing-inventory.R` | on demand | every annual/quarterly report since 2002 from `wrdssec.wrds_forms` + `wrds_forms_reg`; screens as columns; assigns filings by CIK; derives status from the per-person logs → `inventory/filing_inventory.parquet` |
+| `001a-build-filing-inventory.R` | on demand | every annual/quarterly report since 2002 from `wrdssec.wrds_forms` + `wrds_forms_reg`; screens as columns; assigns filings by CIK; derives status from the per-person logs → `001a-filing-inventory/filing_inventory.parquet` |
 | `001c-scan-statement-markers.R` | yes | one remote grep per filing: every title, section heading, subtotal, roll-forward, scale and restatement-caption line, with line numbers → `markers4_raw.rds` |
 | `001d-map-numeric-lines.R` | yes | line numbers of every numeric line per filing → `numlines.rds` |
 | `001f-locate-anchored.R` | yes | **approach B.** Finds the cash flow statement standalone, brackets a section around it, locates the other two inside with the requirements relaxed → `chunks_anch.rds`, `pick_anch.rds`. Kept because it is still the source of the cash flow **anchor** that `001f` ranks runs against |
@@ -1621,7 +1641,7 @@ whose own `mine_only` default is `TRUE`, and nothing here touches it.
 **No Compustat screen** (Matt, same date): the full 780,364.
 
 **Where things land.** The statement text accumulates permanently in
-`chunktext/year=YYYY/<wave>-part-N.parquet`, readable as one dataset with
+`001i-statement-text/year=YYYY/<wave>-part-N.parquet`, readable as one dataset with
 `open_dataset()` and handed over a year at a time. Measured across three test
 waves: **6.6 KB per filing**, so roughly **5 GB for the full population** —
 about a fifth of what the same text costs as JSON.
@@ -1661,7 +1681,7 @@ companies and is not a random sample of anything.
 
 **What a wave keeps and what it throws away.** The markers (31 KB/filing) are
 rebuildable and go. `candtext.rds` and `candidates.jsonl` (~20 KB/filing) are a
-*duplicate* of what was just filed into `chunktext/` — at full scale 15 GB of
+*duplicate* of what was just filed into `001i-statement-text/` — at full scale 15 GB of
 the same text stored twice, syncing to every collaborator — and go.
 `chunks_hdr.rds` (~70 bytes/filing) stays, because it is the record of what was
 found and cannot be rebuilt without re-scanning.

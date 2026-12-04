@@ -51,7 +51,7 @@
 ##    and Evergy Kansas Central, and each registrant's three statements are
 ##    together, so the tight triple is one registrant's set.
 ## ============================================================================
-SP  <- paste0(Sys.getenv("SEC_DATA_PATH"), "/pilot-2026-11/cache/")
+SP  <- paste0(Sys.getenv("SEC_DATA_PATH"), "/001c-001h-locator-pilot/cache/")
 M   <- readRDS(paste0(SP, "markers4_raw.rds"))
 NUM <- readRDS(paste0(SP, "numlines.rds"))
 t <- M$text

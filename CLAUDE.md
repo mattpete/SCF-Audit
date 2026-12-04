@@ -432,7 +432,7 @@ unless asked.
 
 **Two people work this at once, so nobody writes a shared file.** The inventory
 is a cached join, rebuilt by re-running `001a`; progress lives in append-only
-per-person logs at `inventory/logs/progress_{SCF_WHO}.csv`. Filings are assigned
+per-person logs at `001a-filing-inventory/logs/progress_{SCF_WHO}.csv`. Filings are assigned
 by CIK, so a firm is never split and assignment does not reshuffle as the
 inventory grows. Claim work with `inv_todo()`, record it with `inv_log()`.
 

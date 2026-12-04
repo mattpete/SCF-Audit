@@ -78,7 +78,7 @@
 ## always looks plausible. So this script reports its disagreements with legacy/build-rank-candidates
 ## rather than replacing it, and that comparison is free - no API calls.
 ## ============================================================================
-PILOT <- Sys.getenv("PILOT", "pilot-2026-11")
+PILOT <- Sys.getenv("PILOT", "001c-001h-locator-pilot")
 SP  <- paste0(Sys.getenv("SEC_DATA_PATH"), "/", PILOT, "/cache/")
 M   <- readRDS(paste0(SP, "markers4_raw.rds"))
 NUM <- readRDS(paste0(SP, "numlines.rds"))

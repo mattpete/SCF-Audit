@@ -33,8 +33,8 @@
 suppressMessages({library(DBI); library(RPostgres); library(keyring)})
 
 N         <- as.integer(Sys.getenv("HOLDOUT_N", "500"))
-PILOT_IN  <- Sys.getenv("PILOT_IN",  "pilot-2026-11")
-PILOT_OUT <- Sys.getenv("PILOT_OUT", "holdout-2026-11")
+PILOT_IN  <- Sys.getenv("PILOT_IN",  "001c-001h-locator-pilot")
+PILOT_OUT <- Sys.getenv("PILOT_OUT", "001x-holdout-sample")
 stopifnot(nzchar(Sys.getenv("SEC_DATA_PATH")), PILOT_OUT != PILOT_IN)
 
 IN  <- paste0(Sys.getenv("SEC_DATA_PATH"), "/", PILOT_IN,  "/cache/")

@@ -5,7 +5,7 @@
 ## only because it has public debt, or a cooperative with no traded shares.
 ## In : {DATA_PATH} comp_company.parquet, crsp_ccmlink.parquet,
 ##      crsp_stocknames.parquet   (read ONCE, here)
-## Out: {SEC_DATA_PATH}/entity_screen.parquet  cik10 -> traded_equity
+## Out: {SEC_DATA_PATH}/001b-entity-screen/entity_screen.parquet  cik10 -> traded_equity
 ## ============================================================================
 ## WHY A SEPARATE SCREEN, WHEN 001o ALREADY FLAGS WRONG ENTITIES. They catch
 ## different things and neither subsumes the other:
@@ -222,7 +222,7 @@ eq_names <- sn |> filter(is_keep, listed) |>
   mutate(name_key = norm_name(crsp_name)) |>
   filter(nzchar(name_key)) |> distinct(name_key)
 
-ip <- paste0(SD, "/inventory/filing_inventory.parquet")
+ip <- paste0(SD, "/001a-filing-inventory/filing_inventory.parquet")
 if (file.exists(ip)) {
   invf <- read_parquet(ip) |>
     select(cik, coname, sic2) |> mutate(cik10 = pad(cik)) |>
@@ -317,7 +317,7 @@ screen <- screen |>
          name_equity, main_entity, debt_only, sample_group, in_extract_scope,
          eq_cef, eq_adr, eq_unit, would_add_cef, would_add_adr, would_add_unit)
 
-write_parquet(screen, paste0(SD, "/entity_screen.parquet"))
+write_parquet(screen, paste0(SD, "/001b-entity-screen/entity_screen.parquet"))
 
 cat("\n=== main reporting entity screen ===\n")
 cat("CIKs in the screen:", nrow(screen), "\n")
@@ -351,4 +351,4 @@ cat("\nA CIK absent from this table has no Compustat record AND no name match.\n
 cat("That is mostly trusts, funds, operating partnerships and subsidiaries, but\n")
 cat("it is not proof: treat absence as 'drop by default, checkable', not as a\n")
 cat("verified finding.\n")
-cat("\nwrote ", SD, "/entity_screen.parquet\n", sep = "")
+cat("\nwrote ", SD, "/001b-entity-screen/entity_screen.parquet\n", sep = "")

@@ -2,8 +2,8 @@
 ## 001o  WHOSE STATEMENT IS IT?                           step 001, substep o
 ## Reads each located block and asks whether the entity printed above the table
 ## is the filer the inventory says. Writes a flag per filing.
-## In : extract-batches/*/c###.txt + manifest.csv
-## Out: extract-status/entity_flags.csv   accession -> entity_mismatch, who
+## In : 001k-extract-batches/*/src/c###.txt + manifest.csv
+## Out: 001n-extract-status/entity_flags.csv   accession -> entity_mismatch, who
 ## ============================================================================
 ## THE ONE ERROR CLASS THE ARITHMETIC CANNOT SEE. Every other check in this
 ## pipeline tests a statement against itself: do the sections sum to the net
@@ -40,8 +40,8 @@ suppressPackageStartupMessages({
 })
 
 SD <- Sys.getenv("SEC_DATA_PATH"); stopifnot(nzchar(SD))
-BD <- paste0(SD, "/extract-batches")
-OD <- paste0(SD, "/extract-status")
+BD <- paste0(SD, "/001k-extract-batches")
+OD <- paste0(SD, "/001n-extract-status")
 dir.create(OD, recursive = TRUE, showWarnings = FALSE)
 
 ## words that identify nobody - two filers sharing only these are not a match
@@ -66,7 +66,7 @@ scan_batch <- function(b) {
   if (!file.exists(mf)) return(NULL)
   man <- read_csv(mf, show_col_types = FALSE, col_types = cols(.default = col_character()))
   bind_rows(lapply(seq_len(nrow(man)), function(i) {
-    f <- sprintf("%s/%s/c%03d.txt", BD, b, as.integer(man$idx[i]))
+    f <- sprintf("%s/%s/src/c%03d.txt", BD, b, as.integer(man$idx[i]))
     if (!file.exists(f)) return(NULL)
     ln  <- trimws(readLines(f, warn = FALSE, n = HEAD_N))[-1]
     ent <- unique(ln[grepl("^[A-Z][A-Z&.,'’ -]{5,}$", ln) &

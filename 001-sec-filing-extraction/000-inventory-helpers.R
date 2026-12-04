@@ -28,7 +28,7 @@ suppressPackageStartupMessages({
   s <- Sys.getenv("SEC_DATA_PATH")
   if (!nzchar(s)) stop("SEC_DATA_PATH is empty -- run from the repo root so ",
                        ".Renviron loads.")
-  paste0(s, "/inventory")
+  paste0(s, "/001a-filing-inventory")
 }
 
 ## WHO AM I. Set SCF_WHO in your own .Renviron, e.g. SCF_WHO = "matt".
@@ -98,7 +98,7 @@ inv <- function() {
 ## because it is 39.9% of the remaining filings: about 2.6 billion transcription
 ## tokens not spent on statements that would be dropped from the sample anyway.
 ## No screen file => no screening, and inv_todo behaves as before.
-## The screen sits at the SEC_DATA_PATH ROOT, not under inventory/ where
+## The screen sits in its own 001b-entity-screen/ folder, not under 001a-filing-inventory/ where
 ## .sec_dir() points: it is not inventory data and 001b writes it there. Using
 ## .sec_dir() here found nothing, and because "no file means no screening" is
 ## the intended fallback it failed SILENTLY - the claim step simply kept
@@ -114,7 +114,7 @@ inv <- function() {
 ## their own right rather than contamination. See 001b's header. Gating on
 ## `main_entity` here would spend the decision twice and lose that sample.
 .in_scope_ciks <- function(quiet = FALSE) {
-  p <- paste0(Sys.getenv("SEC_DATA_PATH"), "/entity_screen.parquet")
+  p <- paste0(Sys.getenv("SEC_DATA_PATH"), "/001b-entity-screen/entity_screen.parquet")
   if (!file.exists(p)) {
     if (!quiet) message("inv_todo: no entity screen at ", p,
                         " -- NOT screening to main reporting entities. Run 001b.")

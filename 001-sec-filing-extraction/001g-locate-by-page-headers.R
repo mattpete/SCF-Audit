@@ -37,7 +37,7 @@
 ## title is wrong or missing, C has nothing to fall back on. The structure
 ## test is therefore still COMPUTED and reported here, but it no longer
 ## decides the boundary - it is a quality flag on a block already cut.
-PILOT <- Sys.getenv("PILOT", "pilot-2026-11")
+PILOT <- Sys.getenv("PILOT", "001c-001h-locator-pilot")
 SP  <- paste0(Sys.getenv("SEC_DATA_PATH"), "/", PILOT, "/cache/")
 M   <- readRDS(paste0(SP, "markers_hdr.rds"))
 NUM <- readRDS(paste0(SP, "numlines.rds"))

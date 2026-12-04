@@ -13,7 +13,7 @@ suppressMessages({library(keyring); library(ssh)})
 ## run the same chain over a different sample WITHOUT overwriting the original
 ## cache, which holds the only record of which filings the README numbers refer
 ## to and cannot be regenerated (Matt, 2026-11-18).
-PILOT <- Sys.getenv("PILOT", "pilot-2026-11")
+PILOT <- Sys.getenv("PILOT", "001c-001h-locator-pilot")
 SP <- paste0(Sys.getenv("SEC_DATA_PATH"), "/", PILOT, "/cache/")
 ## The filing list only. markers3.rds is an early intermediate that a fresh
 ## sample never produces, so fall back to what 001c writes.

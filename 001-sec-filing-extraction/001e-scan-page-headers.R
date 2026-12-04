@@ -58,7 +58,7 @@ suppressMessages({library(DBI); library(RPostgres); library(keyring); library(ss
 ## run the same chain over a different sample WITHOUT overwriting the original
 ## cache, which holds the only record of which filings the README numbers refer
 ## to and cannot be regenerated (Matt, 2026-11-18).
-PILOT <- Sys.getenv("PILOT", "pilot-2026-11")
+PILOT <- Sys.getenv("PILOT", "001c-001h-locator-pilot")
 SP <- paste0(Sys.getenv("SEC_DATA_PATH"), "/", PILOT, "/cache/")
 stopifnot(nzchar(Sys.getenv("SEC_DATA_PATH")))
 

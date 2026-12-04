@@ -1,6 +1,6 @@
 ## Which filings still have no chunk, and why - all three statements.
 suppressMessages({library(DBI); library(RPostgres); library(keyring)})
-SP <- paste0(Sys.getenv("SEC_DATA_PATH"), "/pilot-2026-11/cache/")
+SP <- paste0(Sys.getenv("SEC_DATA_PATH"), "/001c-001h-locator-pilot/cache/")
 M <- readRDS(paste0(SP, "markers3.rds"))
 C <- readRDS(paste0(SP, "chunks3.rds"))
 allf <- unique(M[, c("wrdsfname","form","set","nlines")])

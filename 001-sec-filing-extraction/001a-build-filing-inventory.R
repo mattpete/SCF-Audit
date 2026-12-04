@@ -7,7 +7,7 @@
 ## In : WRDS wrdssec.wrds_forms      (the filing index)
 ##      WRDS wrdssec.wrds_forms_reg  (one row per registrant per filing; the
 ##                                    only place the SEC-assigned SIC lives)
-## Out: {SEC_DATA_PATH}/inventory/filing_inventory.parquet
+## Out: {SEC_DATA_PATH}/001a-filing-inventory/filing_inventory.parquet
 ##
 ## Numbered 001a because it runs before the locate substeps (001b-001g) and
 ## the extract substep (001m).
@@ -41,7 +41,7 @@ SEC <- Sys.getenv("SEC_DATA_PATH")
 if (!nzchar(SEC)) stop(
   "SEC_DATA_PATH is empty. Run from the repo root so .Renviron loads, ",
   "or set it in this session.")
-OUT_DIR <- paste0(SEC, "/inventory")
+OUT_DIR <- paste0(SEC, "/001a-filing-inventory")
 ## paste0, NOT file.path: SEC_DATA_PATH carries no trailing slash and
 ## file.path strips it.
 
@@ -320,7 +320,7 @@ d <- d |>
 ## produces a silent conflict copy -- `filing_inventory-DESKTOP-ABC.parquet`
 ## -- and one person's afternoon disappears with no error. A file that nobody
 ## writes cannot do that. So step 2 and step 3 append a row to
-## `inventory/logs/progress_{SCF_WHO}.csv`, each person touching only their
+## `001a-filing-inventory/logs/progress_{SCF_WHO}.csv`, each person touching only their
 ## own file, and this script reads whatever logs it finds and joins them on.
 ##
 ## It also means status is rebuildable: delete the inventory, re-run, and the
