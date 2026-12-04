@@ -1,14 +1,14 @@
 ## ============================================================================
-## 001f  LOCATE BY PAGE HEADER             step 001, substep f
+## 001h  LOCATE BY PAGE HEADER             step 001, substep g
 ## Approach C. Cuts the statements apart at their PAGE HEADERS instead of
 ## bracketing each one between its own content landmarks.
-## In : cache/markers_hdr.rds (001e), cache/numlines.rds (001c)
-## Out: cache/chunks_hdr.rds (same shape as 001d's output, so 001g exports it)
+## In : cache/markers_hdr.rds (001e), cache/numlines.rds (001d)
+## Out: cache/chunks_hdr.rds (same shape as 001f's output, so 001h exports it)
 ## ============================================================================
 ## THE IDEA IN ONE LINE: a statement runs from its own page header to the next
 ## page header, so nothing about its contents has to be findable.
 ##
-## Approaches A (legacy/build-rank-candidates) and B (001d) both bracket a statement between a top and
+## Approaches A (legacy/build-rank-candidates) and B (001f) both bracket a statement between a top and
 ## a bottom landmark drawn from its contents, and both keep failing on filings
 ## where those landmarks are not there to be found:
 ##
@@ -65,7 +65,7 @@ title_like <- function(t, rx) {
 F <- data.frame(
   ## The noun may come FIRST and the "of" be absent entirely - DuPont heads
   ## its page "Consolidated Income Statements (Note 1)". Matched here as well
-  ## as in 001e, since 001f reclassifies what 001e grepped.
+  ## as in 001e, since 001g reclassifies what 001e grepped.
   ## "Cashflows" is one word in Norwood Financial's 10-Q, so the space is
   ## optional on both sides of the pattern.
   ttl_cf = title_like(t, "statements? of .{0,40}cash ?flows?|cash ?flows? statements?"),
@@ -74,7 +74,7 @@ F <- data.frame(
   ttl_bs = title_like(t, "balance sheets?|statements? of .{0,40}financial (position|condition)"),
   ## Comprehensive income is its OWN statement on its OWN page - International
   ## Bancshares prints it between the income statement and the cash flow
-  ## statement, and 001d mistook it for the income statement because it was
+  ## statement, and 001f mistook it for the income statement because it was
   ## nearer the anchor. It is a separate kind here, never an income statement,
   ## EXCEPT where the title combines the two ("Statements of Operations and
   ## Comprehensive Income", SPX), which ttl_is already catches.
@@ -164,8 +164,8 @@ REQ <- list(
             liab = c("bs_tle", "bs_teq", "bs_hliab")))
 ## 001e's pattern set is header-focused and does not carry content markers, so
 ## the content flags are absent from this marker file. The test is therefore
-## reported as NA unless the 001b markers are also present, which keeps the
-## two scans independent: this script's boundaries never depend on 001b.
+## reported as NA unless the 001c markers are also present, which keeps the
+## two scans independent: this script's boundaries never depend on 001c.
 HAVE_CONTENT <- FALSE
 if (file.exists(paste0(SP, "markers4_raw.rds"))) {
   MB <- readRDS(paste0(SP, "markers4_raw.rds"))
@@ -198,14 +198,14 @@ if (file.exists(paste0(SP, "markers4_raw.rds"))) {
   cat("content markers available for the quality flag:", length(CFS), "filings\n")
 }
 
-## ---- 001d's cash flow pick, as the anchor -----------------------------
+## ---- 001f's cash flow pick, as the anchor -----------------------------
 ANCH <- list()
 if (file.exists(paste0(SP, "pick_anch.rds"))) {
   P9 <- readRDS(paste0(SP, "pick_anch.rds"))
   P9 <- P9[P9$kind == "cf", ]
   ANCH <- setNames(lapply(seq_len(nrow(P9)), function(i) c(P9$start[i], P9$end[i])),
                    P9$wrdsfname)
-  cat("cash flow anchors from 001d:", length(ANCH), "\n")
+  cat("cash flow anchors from 001f:", length(ANCH), "\n")
 }
 
 ## ---- per filing ----------------------------------------------------------
@@ -335,7 +335,7 @@ locate <- function(x) {
   ## 3. group headers into runs of consecutive statement pages, and take the
   ##    run with the most headers. Ties go to the run holding a cash flow
   ##    statement, which is the statement the project is about.
-  ## USE 001d's CASH FLOW PICK AS THE ANCHOR WHERE ONE EXISTS. That pick is
+  ## USE 001f's CASH FLOW PICK AS THE ANCHOR WHERE ONE EXISTS. That pick is
   ## the one piece of this pipeline with hand validation behind it - 10 of 10
   ## on Matt's audit, 98.2% coverage - so the run to keep is the run it sits
   ## in, and the block to keep for each statement is the one nearest it.
@@ -413,7 +413,7 @@ locate <- function(x) {
   ## NEARNESS TO THE ANCHOR IS THE LAST TEST, NOT THE FIRST. Picking the run
   ## nearest the anchor asks the wrong question when the anchor is wrong,
   ## because SOME run is always nearest and nothing checks that the anchor is
-  ## even in it. CIK 72207's 2007 10-Q is the case: 001d's cash flow pick
+  ## even in it. CIK 72207's 2007 10-Q is the case: 001f's cash flow pick
   ## lands at 2861-2919, the real statements are the run at 166-781, and a
   ## junk run at 1502-1749 is a thousand lines closer to the bad anchor. The
   ## real run won only because the junk run held one header and was below
@@ -422,7 +422,7 @@ locate <- function(x) {
   ##
   ## So the tests run in order of how much they actually tell us:
   ##   1. does the run HOLD the anchor - decisive when it does, and it does
-  ##      for most filings, since 001d's pick is right ~98% of the time;
+  ##      for most filings, since 001f's pick is right ~98% of the time;
   ##   2. how many DIFFERENT statements are in the run - the statements print
   ##      together, so the run with the income statement, balance sheet and
   ##      cash flow statement in it is the statements section; a run of three
@@ -512,7 +512,7 @@ locate <- function(x) {
   ## OTHER ONE. Comprehensive income is kept as its own kind because
   ## International Bancshares prints it as a separate page between the income
   ## statement and the cash flow statement, and treating it as the income
-  ## statement made 001d pick the wrong one. But PAYONEER'S Q2 2021 10-Q
+  ## statement made 001f pick the wrong one. But PAYONEER'S Q2 2021 10-Q
   ## prints only "Condensed Consolidated Statements of Comprehensive Loss" -
   ## that single statement IS its income statement, and the filing shipped
   ## without one. So the ci block doubles as the is block exactly when the
@@ -568,7 +568,7 @@ allf <- length(unique(M$wrdsfname))
 ## amendments, not one printed statement between them, and the step crashed
 ## instead of reporting an empty result. A crash there is the worse outcome,
 ## because the wave then logs NOTHING and re-claims the same filings forever,
-## which is the wedge 001m's notext stage exists to prevent. So: write the
+## which is the wedge 001i's notext stage exists to prevent. So: write the
 ## empty frame, say so, and exit 0.
 EMPTY_C <- data.frame(
   kind = character(0), start = integer(0), end = integer(0), len = integer(0),

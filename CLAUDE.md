@@ -421,9 +421,9 @@ so `.Renviron` loads:
 | step | script | state |
 |---|---|---|
 | 1 inventory | `001a-build-filing-inventory.R` + `000-inventory-helpers.R` | **built and run.** 913,756 rows, 780,364 filings to fetch, 24,065 filers |
-| 2 pull + locate | `001g` + `001e`/`001f` | locating works: 96.6% on a fresh holdout. Not yet wired to the inventory — **this is the next build** |
+| 2 pull + locate | `001h` + `001e`/`001g` | locating works: 96.6% on a fresh holdout. Not yet wired to the inventory — **this is the next build** |
 | 3 text → JSON | none; done in harness | run once on 10 filings: 1,890 rows, 15 of 18 cash flow columns footed |
-| 4 JSON → parquet | `001h-build-tidy-frame.R` | built; Matt verified the frame 2026-11-16 |
+| 4 JSON → parquet | `001m-build-tidy-frame.R` | built; Matt verified the frame 2026-11-16 |
 | 5 find revisions | none | not started, but mostly `Code/001a` already — map step 4's output onto `scf_lines_parts/` shape |
 
 **Extraction is done IN HARNESS, in batches — not through the paid Batch API.**

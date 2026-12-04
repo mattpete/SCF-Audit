@@ -1,5 +1,5 @@
 ## ============================================================================
-## 001m  RUN ONE COLLECTION WAVE                          step 001, substep m
+## 001i  RUN ONE COLLECTION WAVE                          step 001, substep i
 ## Claims N filings from the inventory, scans / locates / pulls their statement
 ## text, files the text into the permanent year-partitioned store, and records
 ## the filings as collected.
@@ -152,10 +152,10 @@ step <- function(label, script, env = character(0)) {
 }
 
 g <- function(a, b) if (USE_GRID) a else b
-step("markers",      g("001b-grid-scan-statement-markers.R", "001b-scan-statement-markers.R"))
-step("numeric lines", g("001c-grid-map-numeric-lines.R",     "001c-map-numeric-lines.R"))
+step("markers",      g("001c-grid-scan-statement-markers.R", "001c-scan-statement-markers.R"))
+step("numeric lines", g("001d-grid-map-numeric-lines.R",     "001d-map-numeric-lines.R"))
 step("page headers",  g("001e-grid-scan-page-headers.R",     "001e-scan-page-headers.R"))
-step("locate",        "001f-locate-by-page-headers.R")
+step("locate",        "001g-locate-by-page-headers.R")
 
 ## A WAVE THAT LOCATES NOTHING IS FINISHED, NOT FAILED. It happens once the
 ## queue reaches a run of filings with no printed statement in them -- a batch
@@ -178,7 +178,7 @@ if (!nrow(CH)) {
   quit(status = 0)
 }
 
-step("pull text",     "001g-export-chunk-text.R")
+step("pull text",     "001h-export-chunk-text.R")
 
 ## ---- 3. file the text into the permanent store -----------------------------
 D <- readRDS(paste0(SP, "candtext.rds"))

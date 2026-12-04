@@ -1,11 +1,11 @@
 ## ============================================================================
 ## 000-grid-helpers.R   RUN THE REMOTE SCANS ON THE WRDS GRID
-## Shared machinery for 001b-grid / 001c-grid / 001e-grid. Sourced, never run.
+## Shared machinery for 001c-grid / 001d-grid / 001e-grid. Sourced, never run.
 ## ============================================================================
-## WHY THIS EXISTS. The SSH scans (001b/001c/001e) hold one connection open and
+## WHY THIS EXISTS. The SSH scans (001c/001d/001e) hold one connection open and
 ## stream grep output back down it, one batch of ~100 filings at a time. That
-## is one CPU and a laptop that must stay awake: measured 0.078 (001b), 0.018
-## (001c) and 0.094 (001e) s/filing, which is ~2.5 days for the 780,364-filing
+## is one CPU and a laptop that must stay awake: measured 0.078 (001c), 0.018
+## (001d) and 0.094 (001e) s/filing, which is ~2.5 days for the 780,364-filing
 ## inventory and ~2.1 days for the 660,715 that survive a Compustat screen.
 ##
 ## The grid runs the same greps on up to 10 machines at once, detached. Nothing
@@ -64,8 +64,8 @@
 ## constraint. The shared filesystem is.
 ##
 ## What this means for a full pass over 660,715 filings (Compustat-screened):
-##   001b  ~14 h SSH  ->  ~5 h grid
-##   001c  ~3 h  SSH  ->  ~1 h grid
+##   001c  ~14 h SSH  ->  ~5 h grid
+##   001d  ~3 h  SSH  ->  ~1 h grid
 ##   001e  ~17 h SSH  ->  ~6 h grid
 ## So roughly 34 hours becomes roughly 12, detached, rather than 2.5 days tied
 ## to a laptop. Worth having, but it is 3x and not the order of magnitude the
@@ -81,7 +81,7 @@
 ## ----------------------------------------------------------------------------
 ## NO SECOND COPY OF THE PATTERNS.
 ##
-## The patterns in 001b and 001e are the single most expensive thing in this
+## The patterns in 001c and 001e are the single most expensive thing in this
 ## folder - every one of their branches is there because a named filing broke
 ## the simpler version, and both carry a rule whose character cap IS its
 ## semantics. Copying them into a grid script would create two copies that
@@ -290,7 +290,7 @@ grid_run <- function(files, remote, jobname,
 
   cat(sprintf("\n%d tasks, %d/%d slices collected, %.1f MB compressed, %.0fs wall\n",
               tasks, length(have), tasks, nb / 1e6, el))
-  cat(sprintf("rate: %.4f s/filing  (SSH version: 001b 0.078, 001c 0.018, 001e 0.094)\n",
+  cat(sprintf("rate: %.4f s/filing  (SSH version: 001c 0.078, 001d 0.018, 001e 0.094)\n",
               el / max(1, length(files))))
 
   if (!keep) sh(s, paste0("rm -rf ", shQuote(jdir)))
@@ -303,7 +303,7 @@ grid_run <- function(files, remote, jobname,
   ## A MISSING SLICE MUST BE AN ERROR, NOT A WARNING. This used to print
   ## FAILED TASKS and return the short result anyway, which was survivable
   ## only because a filing missing from a scan was retried in a later wave.
-  ## Once 001m started recording "scanned, no statement found" so those
+  ## Once 001i started recording "scanned, no statement found" so those
   ## filings stop being re-claimed, a silently dropped slice would be written
   ## off permanently - 250 filings per slice marked as having no cash flow
   ## statement when nothing had actually looked at them. So the caller never
@@ -321,10 +321,10 @@ grid_run <- function(files, remote, jobname,
 }
 
 ## ---- the marker parser -----------------------------------------------------
-## MIRRORS the identical loops at the foot of 001b and 001e. This one could not
+## MIRRORS the identical loops at the foot of 001c and 001e. This one could not
 ## be read out of the originals the way the patterns are - it is a for-loop, not
 ## an assignment - so it IS a second copy, and the guard against drift is
-## 001k-verify-grid-matches-ssh.R, which compares the two paths' output row for
+## 001z-verify-grid-matches-ssh.R, which compares the two paths' output row for
 ## row. Run it after changing either side.
 ##
 ## Format produced by the scan body, per filing:
@@ -352,7 +352,7 @@ grid_run <- function(files, remote, jobname,
 ## caps peak memory; `carry` passes the filing active at a chunk boundary into
 ## the next chunk, which is the one thing the chunking could otherwise break.
 ##
-## Verified against the SSH output by 001k after this rewrite.
+## Verified against the SSH output by 001z after this rewrite.
 grid_parse_markers <- function(acc, chunk = 2e6) {
   ln <- if (any(grepl("\n", acc, fixed = TRUE)))
           unlist(strsplit(acc, "\n", fixed = TRUE)) else acc
@@ -389,7 +389,7 @@ grid_parse_markers <- function(acc, chunk = 2e6) {
   M <- if (length(out) == 1L) out[[1]] else do.call(rbind, out)
   M <- M[!is.na(M$line) & !is.na(M$wrdsfname) & nzchar(M$wrdsfname), ]
   ## dedupe, because the company-name rule runs as a second grep and a line
-  ## satisfying both patterns is emitted twice (see the note in 001b/001e)
+  ## satisfying both patterns is emitted twice (see the note in 001c/001e)
   M[!duplicated(M[c("wrdsfname", "line", "text")]), ]
 }
 

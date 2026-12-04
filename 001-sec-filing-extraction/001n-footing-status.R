@@ -1,8 +1,8 @@
 ## ============================================================================
-## 001k  FOOTING STATUS, ONE ROW PER FILING               step 001, substep k
+## 001b  FOOTING STATUS, ONE ROW PER FILING               step 001, substep n
 ## Reads everything filed so far and says, per filing, whether its cash flow
 ## statement adds up - and if not, which of the two different problems it has.
-## In : rows-foot/   the per-column footing check 001h writes
+## In : rows-foot/   the per-column footing check 001m writes
 ## Out: extract-status/footing_status.csv   one row per filing, every batch
 ##      extract-status/scan_queue.csv       the ones needing a human or a re-read
 ## ============================================================================
@@ -66,7 +66,7 @@ st <- F |>
 ## ---- carry the wrong-entity flag alongside the arithmetic ------------------
 ## A statement belonging to another company passes every arithmetic check, so
 ## the two findings have to be read together: "adds up" is not "is the right
-## company". 001m writes the flag; it is joined here rather than recomputed so
+## company". 001o writes the flag; it is joined here rather than recomputed so
 ## there is one definition of it. Absent file => no flag, not a clean bill.
 EF <- paste0(OD, "/entity_flags.csv")
 if (file.exists(EF)) {
@@ -78,18 +78,18 @@ if (file.exists(EF)) {
     mutate(entity_mismatch = coalesce(entity_mismatch, FALSE))
 } else {
   st$entity_named <- NA_character_
-  st$entity_mismatch <- NA   # unknown, not FALSE - 001m has not been run
+  st$entity_mismatch <- NA   # unknown, not FALSE - 001o has not been run
 }
 
 ## ---- is this filing even in the sample? ------------------------------------
-## 001n's screen decides whether the FILER is a main reporting entity. Carried
+## 001b's screen decides whether the FILER is a main reporting entity. Carried
 ## here so one table answers both questions, which are independent: a
 ## subsidiary's statement can foot perfectly and still not belong in the
 ## sample, and 128 of the first 953 transcribed filings are exactly that.
 ## TWO COLUMNS, NOT ONE. `main_entity` says the filer has listed shares, which
 ## is the filter for anything needing a share price. `sample_group` says which
 ## sample it belongs to, and "debt-only utility" is a sample in its own right,
-## not an exclusion - see 001n's header. Reporting only main_entity would hide
+## not an exclusion - see 001b's header. Reporting only main_entity would hide
 ## the debt-only filers as though they were mistakes.
 ES <- paste0(SD, "/entity_screen.parquet")
 if (file.exists(ES)) {

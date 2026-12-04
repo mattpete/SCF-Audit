@@ -91,7 +91,7 @@ inv <- function() {
   unique(out[!is.na(out)])
 }
 
-## MAIN REPORTING ENTITIES ONLY, WHEN THE SCREEN EXISTS. 001n decides, per CIK,
+## MAIN REPORTING ENTITIES ONLY, WHEN THE SCREEN EXISTS. 001b decides, per CIK,
 ## whether the filer has common equity traded during the panel - which is what
 ## separates a main reporting entity from a wholly-owned subsidiary filing only
 ## because of registered public debt. Applied HERE rather than after collection
@@ -99,7 +99,7 @@ inv <- function() {
 ## tokens not spent on statements that would be dropped from the sample anyway.
 ## No screen file => no screening, and inv_todo behaves as before.
 ## The screen sits at the SEC_DATA_PATH ROOT, not under inventory/ where
-## .sec_dir() points: it is not inventory data and 001n writes it there. Using
+## .sec_dir() points: it is not inventory data and 001b writes it there. Using
 ## .sec_dir() here found nothing, and because "no file means no screening" is
 ## the intended fallback it failed SILENTLY - the claim step simply kept
 ## offering subsidiaries. Hence the message below: a screen that is not loaded
@@ -111,13 +111,13 @@ inv <- function() {
 ## answers "is this filing worth paying to transcribe", and it also admits the
 ## debt-only utility operating companies: they have bondholders, covenants and
 ## a credit rating, CFO is a direct covenant input, and they are a sample in
-## their own right rather than contamination. See 001n's header. Gating on
+## their own right rather than contamination. See 001b's header. Gating on
 ## `main_entity` here would spend the decision twice and lose that sample.
 .in_scope_ciks <- function(quiet = FALSE) {
   p <- paste0(Sys.getenv("SEC_DATA_PATH"), "/entity_screen.parquet")
   if (!file.exists(p)) {
     if (!quiet) message("inv_todo: no entity screen at ", p,
-                        " -- NOT screening to main reporting entities. Run 001n.")
+                        " -- NOT screening to main reporting entities. Run 001b.")
     return(NULL)
   }
   s <- tryCatch(arrow::read_parquet(p), error = function(e) NULL)
@@ -134,7 +134,7 @@ inv <- function() {
   }
   if (!quiet && col == "main_entity")
     message("inv_todo: screen predates the debt-only group; gating on ",
-            "main_entity. Re-run 001n to include the debt-only utilities.")
+            "main_entity. Re-run 001b to include the debt-only utilities.")
   s$cik10[which(s[[col]])]
 }
 
@@ -196,7 +196,7 @@ inv_log <- function(rows, stage = c("collected", "extracted", "notext"),
   ## instead of 8, and because write_csv(append = TRUE) does not check the
   ## header, the next correct call would have written 8 values under a
   ## 6-column header and corrupted the shared progress file. Measured: the
-  ## first run of 001m wrote 299 such rows.
+  ## first run of 001i wrote 299 such rows.
   fill <- function(v, n, empty) {
     if (length(v) == n) return(v)
     if (length(v) == 0) return(rep(empty, n))

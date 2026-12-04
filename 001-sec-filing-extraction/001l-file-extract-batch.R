@@ -1,5 +1,5 @@
 ## ============================================================================
-## 001j  FILE A TRANSCRIBED BATCH                        step 001, substep j
+## 001p  FILE A TRANSCRIBED BATCH                        step 001, substep l
 ## Turns the model's per-statement JSON into tidy rows, appends them to the
 ## line-item store, and records the filings as extracted.
 ## In : extract-batches/{batch}/res/c###.json  + manifest.csv
@@ -10,13 +10,13 @@
 ## WHY THE SCRIPT LOGS AND NOT THE MODEL. inv_log is the record of what has
 ## been done; if a model could call it, work could be marked done that was
 ## never transcribed and nothing downstream would ever notice. So only filings
-## with a res/c###.json that parses, and that 001h turned into rows, get logged.
+## with a res/c###.json that parses, and that 001m turned into rows, get logged.
 ## A statement the model skipped stays unlogged and comes back in a later batch.
 ##
 ## WHY found=FALSE IS NOT AN ERROR. The locator sometimes hands over the wrong
 ## block. The model is told to say so rather than transcribe the wrong
 ## statement, and those filings are deliberately NOT logged, so they are
-## re-offered later with a better candidate. See 001h, which drops them.
+## re-offered later with a better candidate. See 001m, which drops them.
 ##
 ## PARTITIONED BY YEAR, SORTED BY CIK. Year of filing, matching chunktext/, so
 ## a batch only ever adds files and never rewrites a partition. Rows are
@@ -32,7 +32,7 @@ suppressPackageStartupMessages({
 source("001-sec-filing-extraction/000-inventory-helpers.R")
 
 BATCH <- Sys.getenv("BATCH")
-if (!nzchar(BATCH)) stop("set BATCH to the batch name 001i printed")
+if (!nzchar(BATCH)) stop("set BATCH to the batch name 001k printed")
 SD  <- Sys.getenv("SEC_DATA_PATH"); stopifnot(nzchar(SD))
 DIR <- paste0(SD, "/extract-batches/", BATCH)
 if (!dir.exists(DIR)) stop("no such batch: ", DIR)
@@ -57,7 +57,7 @@ if (!own && dir.exists(paste0(SD, "/rows"))) {
          "under a different batch, e.g. ", paste(head(dup, 3), collapse = ", "),
          ".\nFiling it would store each one twice. To correct a transcription, ",
          "overwrite res/c###.json in the ORIGINAL batch and re-file THAT batch ",
-         "(001l prints the commands). Set FORCE=1 only if you mean to duplicate.")
+         "(001p prints the commands). Set FORCE=1 only if you mean to duplicate.")
 }
 
 ## ---- 1. assemble the model's JSON into one jsonl, metadata from manifest ---
@@ -83,21 +83,21 @@ close(con)
 if (length(bad)) cat("UNREADABLE, not filed:", paste(bad, collapse = ", "), "\n")
 cat("assembled", n_ok, "records ->", jl, "\n\n")
 
-## ---- 2. 001h turns them into tidy rows + the footing check -----------------
-## Called as a subprocess so this script and 001h cannot disagree about the
+## ---- 2. 001m turns them into tidy rows + the footing check -----------------
+## Called as a subprocess so this script and 001m cannot disagree about the
 ## frame: there is one implementation of the rescaling and the footing test.
 RS <- file.path(R.home("bin"), "Rscript")
 Sys.setenv(TIDY_IN = jl, TIDY_OUT = paste0(DIR, "/"))
-st <- system2(RS, args = shQuote("001-sec-filing-extraction/001h-build-tidy-frame.R"),
+st <- system2(RS, args = shQuote("001-sec-filing-extraction/001m-build-tidy-frame.R"),
               stdout = "", stderr = "")
-if (!identical(st, 0L)) stop("001h failed (exit ", st, ") -- nothing logged")
+if (!identical(st, 0L)) stop("001m failed (exit ", st, ") -- nothing logged")
 
 L <- read_parquet(paste0(DIR, "/scf_text_lines.parquet"))
 F <- read_parquet(paste0(DIR, "/scf_text_foot.parquet"))
-if (!nrow(L)) stop("001h produced no rows -- nothing logged")
+if (!nrow(L)) stop("001m produced no rows -- nothing logged")
 
 ## ---- 3. append to the store, partitioned by year, sorted by cik ------------
-## 001h carries wrdsfname but not accession, and accession is what the
+## 001m carries wrdsfname but not accession, and accession is what the
 ## inventory and the progress logs key on, so derive it once here and use the
 ## same derivation for the rows, the footing table and the logging below.
 acc_of <- function(x) sub("[.]txt$", "", basename(x))

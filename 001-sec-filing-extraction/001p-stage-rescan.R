@@ -1,8 +1,8 @@
 ## ============================================================================
-## 001l  STAGE A RE-TRANSCRIPTION WORKLIST                step 001, substep l
+## 001p  STAGE A RE-TRANSCRIPTION WORKLIST                step 001, substep p
 ## Turns the scan queue into "redo these exact files, in these batches", so a
 ## stronger model re-reads only the statements that did not add up.
-## In : extract-status/scan_queue.csv   written by 001k
+## In : extract-status/scan_queue.csv   written by 001n
 ##      extract-batches/*/manifest.csv  to map a filing back to its c###.txt
 ## Out: extract-status/rescan_worklist.csv   batch, file, filing, why
 ##      prints a ready-to-paste instruction per batch
@@ -11,7 +11,7 @@
 ## year and each batch writes files named after itself, so filing a *new* batch
 ## containing corrected versions would leave the old rows sitting beside them
 ## and the filing would appear twice. Instead the better model overwrites
-## res/c###.json inside the ORIGINAL batch directory, and 001j is re-run for
+## res/c###.json inside the ORIGINAL batch directory, and 001l is re-run for
 ## that whole batch: it rebuilds every row from the res files as they now
 ## stand and overwrites the same parquet names. One version of a filing, always.
 ##
@@ -28,7 +28,7 @@ suppressPackageStartupMessages({
 SD <- Sys.getenv("SEC_DATA_PATH"); stopifnot(nzchar(SD))
 OD <- paste0(SD, "/extract-status")
 QF <- paste0(OD, "/scan_queue.csv")
-if (!file.exists(QF)) stop("no scan queue yet - run 001k first")
+if (!file.exists(QF)) stop("no scan queue yet - run 001n first")
 INCLUDE_NOSUB <- nzchar(Sys.getenv("INCLUDE_NOSUB"))
 
 q <- read_csv(QF, show_col_types = FALSE,
@@ -82,5 +82,5 @@ for (b in unique(w$batch)) {
 }
 cat("\nThen re-file the whole batch, which rebuilds every row from res/:\n")
 for (b in unique(w$batch))
-  cat("  BATCH=", b, " Rscript 001-sec-filing-extraction/001j-file-extract-batch.R\n", sep = "")
+  cat("  BATCH=", b, " Rscript 001-sec-filing-extraction/001l-file-extract-batch.R\n", sep = "")
 cat("\nwrote ", OD, "/rescan_worklist.csv\n", sep = "")

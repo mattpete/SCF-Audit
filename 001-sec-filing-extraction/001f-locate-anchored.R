@@ -1,10 +1,10 @@
 ## ============================================================================
-## 001d  LOCATE BY ANCHORING ON THE CASH FLOW STATEMENT
-##                                          step 001, substep d
+## 001g  LOCATE BY ANCHORING ON THE CASH FLOW STATEMENT
+##                                          step 001, substep f
 ## An ALTERNATIVE to legacy/build-rank-candidates, not a successor. legacy/build-rank-candidates stays in the chain and is
 ## untouched; this script writes its own outputs so the two can be compared
 ## filing by filing.
-## In : cache/markers4_raw.rds (001b), cache/numlines.rds (001c)
+## In : cache/markers4_raw.rds (001c), cache/numlines.rds (001d)
 ## Out: cache/chunks_anch.rds (candidates), cache/pick_anch.rds (rank 1),
 ##      cache/anch_vs_011d.rds (the filing-level comparison). The "011d" in that
 ##      filename is the OLD number for legacy/build-rank-candidates.R; the data
@@ -263,7 +263,7 @@ build_span <- function(x, ty, S0, lo, hi, req, nv, ttl_any, own, seps, sep_close
       ## LAST RESORT, BALANCE SHEET ONLY. United Continental labels no total on
       ## either page - both end on a bare "$ 37,353" - so there is no line to
       ## find and the statement simply runs to wherever the next one begins.
-      ## legacy/build-rank-candidates has this rule; dropping it from 001d is why United produced no
+      ## legacy/build-rank-candidates has this rule; dropping it from 001f is why United produced no
       ## balance sheet at all. It was risky in legacy/build-rank-candidates because it applied across
       ## the whole document; here the span is already inside the section, which
       ## is what makes it safe. An unlabelled total is a balance-sheet habit,
@@ -473,12 +473,12 @@ cmp <- merge(old[, c("wrdsfname","kind","start","end","len","complete","titled")
 ov <- with(cmp, pmin(end.old, end.new) - pmax(start.old, start.new) + 1)
 sh <- with(cmp, pmin(len.old, len.new))
 cmp$overlap <- ifelse(is.na(ov), NA_real_, pmax(0, ov) / sh)
-cmp$status <- with(cmp, ifelse(is.na(start.old) & !is.na(start.new), "001d only",
+cmp$status <- with(cmp, ifelse(is.na(start.old) & !is.na(start.new), "001f only",
                         ifelse(!is.na(start.old) & is.na(start.new), "legacy/build-rank-candidates only",
                         ifelse(overlap >= 0.9, "same block",
                         ifelse(overlap > 0,    "same, shifted",
                                                "DIFFERENT BLOCK")))))
-cat("\n=== 001d vs legacy/build-rank-candidates, per statement ===\n")
+cat("\n=== 001f vs legacy/build-rank-candidates, per statement ===\n")
 print(table(cmp$kind, cmp$status))
 cat("\n=== the disagreements that matter: non-overlapping picks ===\n")
 dd <- cmp[cmp$status == "DIFFERENT BLOCK" & !is.na(cmp$start.old), ]

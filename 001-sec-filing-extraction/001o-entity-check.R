@@ -1,5 +1,5 @@
 ## ============================================================================
-## 001m  WHOSE STATEMENT IS IT?                           step 001, substep m
+## 001o  WHOSE STATEMENT IS IT?                           step 001, substep o
 ## Reads each located block and asks whether the entity printed above the table
 ## is the filer the inventory says. Writes a flag per filing.
 ## In : extract-batches/*/c###.txt + manifest.csv

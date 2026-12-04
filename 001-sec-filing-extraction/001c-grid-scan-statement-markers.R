@@ -1,13 +1,13 @@
 ## ============================================================================
-## 001b-grid  SCAN STATEMENT MARKERS, ON THE WRDS GRID    step 001, substep b
-## Same scan as 001b-scan-statement-markers.R, run as a 100-slice SGE array
+## 001c-grid  SCAN STATEMENT MARKERS, ON THE WRDS GRID    step 001, substep c
+## Same scan as 001c-scan-statement-markers.R, run as a 100-slice SGE array
 ## job instead of over one held SSH connection.
 ## In : cache/dev_d.rds, cache/loc_d.rds  (or FILE_LIST, see below)
 ## Out: cache/markers4_raw{OUT_SUFFIX}.rds
 ## ============================================================================
-## 001b IS STILL THE AUTHORITATIVE SCRIPT. The patterns are not copied here -
+## 001c IS STILL THE AUTHORITATIVE SCRIPT. The patterns are not copied here -
 ## they are read out of it at run time by grid_patterns(), so there is exactly
-## one definition of PAT and NAME_PAT and it lives in 001b. Keep 001b for a
+## one definition of PAT and NAME_PAT and it lives in 001c. Keep 001c for a
 ## small run, a debug session, or whenever the grid is busy; this script exists
 ## only to make a full-population pass take hours instead of days.
 ##
@@ -24,13 +24,13 @@ source("001-sec-filing-extraction/000-grid-helpers.R")
 PILOT <- Sys.getenv("PILOT", "pilot-2026-11")
 SP    <- paste0(Sys.getenv("SEC_DATA_PATH"), "/", PILOT, "/cache/")
 SUF   <- Sys.getenv("OUT_SUFFIX", "")
-SRC   <- "001-sec-filing-extraction/001b-scan-statement-markers.R"
+SRC   <- "001-sec-filing-extraction/001c-scan-statement-markers.R"
 stopifnot(nzchar(Sys.getenv("SEC_DATA_PATH")))
 
 ## ---- the filing list -------------------------------------------------------
 ## FILE_LIST is how a real collection wave is driven: hand it the wrdsfnames
 ## from inv_todo() rather than the pilot's two hand-drawn cache files. Falling
-## back to dev_d/loc_d keeps this script a drop-in twin of 001b for the
+## back to dev_d/loc_d keeps this script a drop-in twin of 001c for the
 ## existing samples.
 FILE_LIST <- Sys.getenv("FILE_LIST", "")
 if (nzchar(FILE_LIST)) {
@@ -47,7 +47,7 @@ if (nzchar(FILE_LIST)) {
 }
 cat("filings to scan:", nrow(d), "\n")
 
-## ---- the patterns, read out of 001b ----------------------------------------
+## ---- the patterns, read out of 001c ----------------------------------------
 P <- grid_patterns(SRC)
 cat(sprintf("patterns read from %s: PAT %d chars, NAME_PAT %d chars\n",
             basename(SRC), nchar(P$PAT), nchar(P$NAME_PAT)))

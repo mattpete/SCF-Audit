@@ -1,5 +1,5 @@
 ## ============================================================================
-## 001k  VERIFY THE GRID SCANS MATCH THE SSH SCANS        step 001, substep k
+## 001z  VERIFY THE GRID SCANS MATCH THE SSH SCANS        step 001, substep z
 ## In : cache/markers4_raw.rds + markers4_raw_grid.rds
 ##      cache/markers_hdr.rds  + markers_hdr_grid.rds
 ##      cache/numlines.rds     + numlines_grid.rds
@@ -10,16 +10,16 @@
 ## (grid_parse_markers is a second copy of a loop that could not be read out of
 ## the originals), grid_body()'s rewriting of the list temp file, and the
 ## round-robin slicing, which changes the ORDER output arrives in. The last one
-## matters: both scans dedupe and 001f re-sorts by line, so order is supposed
+## matters: both scans dedupe and 001g re-sorts by line, so order is supposed
 ## to be irrelevant, and this script is where that assumption gets tested
 ## rather than assumed.
 ##
 ## HOW TO RUN IT. Produce both halves on the same sample, then compare:
 ##
-##   PILOT=holdout-2026-11 Rscript 001-sec-filing-extraction/001b-scan-statement-markers.R
-##   PILOT=holdout-2026-11 OUT_SUFFIX=_grid Rscript 001-sec-filing-extraction/001b-grid-scan-statement-markers.R
-##   ... same for 001c and 001e ...
-##   PILOT=holdout-2026-11 Rscript 001-sec-filing-extraction/001k-verify-grid-matches-ssh.R
+##   PILOT=holdout-2026-11 Rscript 001-sec-filing-extraction/001c-scan-statement-markers.R
+##   PILOT=holdout-2026-11 OUT_SUFFIX=_grid Rscript 001-sec-filing-extraction/001c-grid-scan-statement-markers.R
+##   ... same for 001d and 001e ...
+##   PILOT=holdout-2026-11 Rscript 001-sec-filing-extraction/001z-verify-grid-matches-ssh.R
 ##
 ## The SSH halves already exist for holdout-2026-11, so in practice only the
 ## _grid halves need running.

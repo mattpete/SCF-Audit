@@ -7,7 +7,7 @@
 ## ============================================================================
 ## 001e IS STILL THE AUTHORITATIVE SCRIPT - its PAT and NAME_PAT are read out
 ## of it at run time, so there is one definition and it lives there. See the
-## header of 001b-grid for the full config list and the reasoning.
+## header of 001c-grid for the full config list and the reasoning.
 ##
 ## Note this scan carries the awk line-pair join, which writes its own /tmp
 ## scratch file. On the grid that write lands on the task node's local disk

@@ -45,12 +45,12 @@ taking seriously rather than treating as routine noise.
 
 ```bash
 # 1. claim 25 statements (or BATCH_N=50, etc.)
-Rscript 001-sec-filing-extraction/001i-claim-extract-batch.R
+Rscript 001-sec-filing-extraction/001k-claim-extract-batch.R
 
 # 2. transcribe them in harness -- paste THE PROMPT below, with the batch name
 
 # 3. file them: builds rows, appends to rows/, logs you as having done them
-BATCH=extract-matt-20261123-162000 Rscript 001-sec-filing-extraction/001j-file-extract-batch.R
+BATCH=extract-matt-20261123-162000 Rscript 001-sec-filing-extraction/001l-file-extract-batch.R
 ```
 
 **Re-run `001a-build-filing-inventory.R` before claiming your next batch.** Not

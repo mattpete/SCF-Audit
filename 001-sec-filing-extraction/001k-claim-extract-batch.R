@@ -1,8 +1,8 @@
 ## ============================================================================
-## 001i  CLAIM A BATCH TO TRANSCRIBE                     step 001, substep i
+## 001k  CLAIM A BATCH TO TRANSCRIBE                     step 001, substep k
 ## Picks your next N uncollected-but-not-yet-extracted filings and writes each
 ## located statement out as its own text file for a model to read in harness.
-## In : chunktext/ (what 001g filed), inventory/ (what 001a built)
+## In : chunktext/ (what 001h filed), inventory/ (what 001a built)
 ## Out: extract-batches/{batch}/c###.txt  one file per statement
 ##      extract-batches/{batch}/manifest.csv  idx -> filing metadata
 ##      extract-batches/{batch}/res/         empty; the model writes here
@@ -10,7 +10,7 @@
 ## WHY THE MODEL NEVER PICKS ITS OWN WORK. Two people run this at once. If the
 ## model chose filings it would choose the same ones twice, and nothing would
 ## stop it logging work it had not done. So claiming is a script, logging is a
-## script (001j), and the model only ever reads c###.txt and writes res/c###.json.
+## script (001l), and the model only ever reads c###.txt and writes res/c###.json.
 ## That is also what makes two different people's runs comparable: the inputs
 ## are picked the same way regardless of who is driving.
 ##
@@ -81,4 +81,4 @@ cat("ciks:", n_distinct(ct$cik), " fdate:", format(min(ct$fdate)), "to",
     format(max(ct$fdate)), "\n")
 cat("chars: median", median(ct$chars), " max", max(ct$chars), "\n\n")
 cat("Now transcribe them: see 001-sec-filing-extraction/prompt/EXTRACT-RUNBOOK.md\n")
-cat("Then file them:  BATCH=", BATCH, " Rscript 001-sec-filing-extraction/001j-file-extract-batch.R\n", sep = "")
+cat("Then file them:  BATCH=", BATCH, " Rscript 001-sec-filing-extraction/001l-file-extract-batch.R\n", sep = "")

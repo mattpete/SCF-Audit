@@ -4,7 +4,7 @@
 ## spans that carry the statement's whole required structure, then picks the
 ## (bs, is, cf) TRIPLE that sits together in the filing. Rank 1 is the pick;
 ## the rest are fallbacks legacy/export-chunk-text-approach-a can walk.
-## In : cache/markers4_raw.rds (001b), cache/numlines.rds (001c)
+## In : cache/markers4_raw.rds (001c), cache/numlines.rds (001d)
 ## Out: cache/chunks8.rds (all candidates, ranked), cache/pick9.rds (rank 1)
 ## ============================================================================
 ## PASS 3: STRUCTURE, NOT DENSITY.
@@ -142,7 +142,7 @@ F <- data.frame(
                         ## the bare line, and the line carrying its amounts.
                         ## Requiring a digit, $ or ( right after the word is
                         ## what keeps "Revenue Recognition" and the ASC 606
-                        ## reference out - see the note in 001b.
+                        ## reference out - see the note in 001c.
                         "|^ ?(revenues?|sales) ?[,:]? ?($|[0-9$(])",
                         "|(revenues?|sales) ?, net",
                         "|(total|net) interest (income|revenue)",
@@ -159,7 +159,7 @@ F <- data.frame(
   bs_tle = grepl("total liabilities and|total liabilities, |total equity and liabilities", t),
   ## the two section headings on a line of their own. The only landmarks that
   ## survive a filer printing its totals with an empty label cell - see the
-  ## note in 001b. Anchored, and with no "total" allowed, so that
+  ## note in 001c. Anchored, and with no "total" allowed, so that
   ## "Total liabilities and shareholders equity" does NOT satisfy them.
   bs_hasset = grepl("^ ?assets ?:? ?$", t),
   bs_hliab  = grepl("^ ?liabilities( and .{0,40}equity)? ?:? ?$", t),
@@ -168,7 +168,7 @@ F <- data.frame(
                        "|previously reported",
                        "|effect of .{0,40}(restatement|adjustment|revision|correction)"), t),
   ## a consolidating schedule's column captions - guarantor notes, Schedule I
-  ## parent-only statements. See the note in 001b: these are complete
+  ## parent-only statements. See the note in 001c: these are complete
   ## statements of the WRONG entity set, and they foot.
   consolidating = grepl(paste0("eliminations?|non.?guarantors?|guarantors?",
                                "|condensed consolidating",

@@ -1,5 +1,5 @@
 ## ============================================================================
-## 001n  MAIN REPORTING ENTITY SCREEN                     step 001, substep n
+## 001c  MAIN REPORTING ENTITY SCREEN                     step 001, substep b
 ## Decides, per CIK, whether the filer is a main reporting entity with publicly
 ## traded common equity - as opposed to a wholly-owned subsidiary that files
 ## only because it has public debt, or a cooperative with no traded shares.
@@ -7,14 +7,14 @@
 ##      crsp_stocknames.parquet   (read ONCE, here)
 ## Out: {SEC_DATA_PATH}/entity_screen.parquet  cik10 -> traded_equity
 ## ============================================================================
-## WHY A SEPARATE SCREEN, WHEN 001m ALREADY FLAGS WRONG ENTITIES. They catch
+## WHY A SEPARATE SCREEN, WHEN 001o ALREADY FLAGS WRONG ENTITIES. They catch
 ## different things and neither subsumes the other:
-##   001m  the statement printed is some OTHER company's - a parent's or an
+##   001o  the statement printed is some OTHER company's - a parent's or an
 ##         affiliate's. Caught by the name above the table.
-##   001n  the FILER itself is not a main reporting entity, even though the
+##   001b  the FILER itself is not a main reporting entity, even though the
 ##         statement printed is correctly its own.
 ## Alaska Airlines Inc is the case that proves the second is needed: 41 filings
-## in the collected sample, every statement correctly its own, so 001m never
+## in the collected sample, every statement correctly its own, so 001o never
 ## fires - yet it is a wholly-owned subsidiary of Alaska Air Group and its
 ## 10-K is not a main reporting entity's. Only the equity test catches it.
 ##
@@ -242,7 +242,7 @@ if (file.exists(ip)) {
     left_join(modal_sic, by = "cik10")
   ## EVERY LOGICAL COLUMN GOES IN THIS across(). A column left out comes back
   ## NA for CIKs that only the inventory knows about, and NA poisons any later
-  ## sum or filter silently - the same defect that bit 001b line 382.
+  ## sum or filter silently - the same defect that bit Code/001b line 382.
   screen <- screen |> full_join(filers, by = "cik10") |>
     mutate(across(c(in_compustat, has_common, has_reit, eq_cef, eq_adr,
                     eq_unit, on_exch, traded_equity, name_equity),

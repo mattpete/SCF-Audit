@@ -1,5 +1,5 @@
 ## ============================================================================
-## EXPORT CHUNK TEXT  -  SUPERSEDED by 001g (approach A; was 011e)
+## EXPORT CHUNK TEXT  -  SUPERSEDED by 001h (approach A; was 011e)
 ## Pulls the chosen block text off WRDS. Approach A's handoff to extraction.
 ## In : cache/chunks8.rds (legacy/build-rank-candidates)
 ## Out: extract/chunks.jsonl   <- what the model reads
@@ -131,7 +131,7 @@ pull_chunks <- function(z, label = "") {
 ## No regex separates a printed statement from a page that merely looks like one;
 ## reading the text is what settles it, and the model reads the text. So this is
 ## now only a cheap "is it worth an API call" gate, and correctness lives in the
-## model's own `found` / `statement` fields plus the footing check in 001h.
+## model's own `found` / `statement` fields plus the footing check in 001m.
 is_statement <- function(tx, kind) {
   v  <- strsplit(tx, "\n", fixed = TRUE)[[1]]
   v  <- v[nzchar(trimws(v))]

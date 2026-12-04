@@ -1,4 +1,4 @@
-## 001h  BUILD TIDY FRAME                step 001, substep h
+## 001m  BUILD TIDY FRAME                step 001, substep m
 ## Turn the API's per-chunk JSON into the analysis frame: one row per
 ## filing x statement x line x period, with the amount in ACTUAL DOLLARS.
 ##
@@ -235,6 +235,37 @@ SUBTOT <- list(
 ## Which statements need a sign solved per line as well as a placement.
 SIGNED <- c(SCF = FALSE, BS = FALSE, IS = TRUE)
 FOOT_TOL <- 1       # printed units, so $1k in a thousands statement
+
+## HOW MUCH ROUNDING TO ALLOW, DERIVED RATHER THAN PICKED. A filer computes a
+## subtotal on exact figures and prints it rounded, so rounded components need
+## not sum to the rounded subtotal. Each rounded term can be off by half a
+## printed unit, so a sum of k terms can be off by k/2, and the subtotal it is
+## compared against adds another half unit.
+##   outer identity: op + inv + fin + fx + disc = net, so k = 5 -> 5/2 + 1/2 = 3
+## A flat tolerance of 1 unit called these failures. Measured on the first 953
+## filings: 6 of the 71 failing company-periods were off by $10 or less on
+## statements printed in dollars - Acme United and Akorn, off by exactly $2 -
+## which is rounding, not a misread. The big misses are 2-5x the size of the
+## whole statement, so widening to 3 units cannot hide one.
+NET_TOL <- 3
+## Inside a section the component count varies, so the tolerance has to as
+## well. k/2 is the worst case and would reach 15 units on a 30-line operating
+## section; independent rounding errors actually grow like sqrt(k), so that is
+## what is used, floored at the flat tolerance.
+sec_tol <- function(k) max(FOOT_TOL, ceiling(sqrt(max(k, 1))))
+
+## A SUBTOTAL INSIDE A SECTION, WHICH IS NOT THE SECTION'S OWN SUBTOTAL.
+## An operating section often prints a running total partway down - "Total
+## adjustments", "Net change in operating assets and liabilities", or a
+## continuing-operations subtotal - and the lines above it are its components,
+## not the section's. Summing every line then double counts them. The same
+## trap on the XBRL side (Code/001a's income build-up) is handled the same
+## way: try the plain sum first, and only collapse to the inner total if the
+## plain sum does not close.
+INNER_TOT <- paste0("^total ",
+                    "|^net (change|increase|decrease)[a-z (),/]*in operating ",
+                    "|adjustments to reconcile",
+                    "|of continuing operations$")
 ## Refuse to search beyond this many combinations. Signs double the space per
 ## component line, so an income-statement block of more than about ten lines
 ## is declined rather than searched - and a block that big is also the one
@@ -741,6 +772,109 @@ grab_oth <- function(lab, val) {
   sum(val[i], na.rm = TRUE)
 }
 
+## ---- THE FOURTH IDENTITY: A SECTION'S LINES SUM TO ITS OWN SUBTOTAL -------
+## WHY THIS HAD TO BE ADDED (Matt, 2026-12-04). Every check above is an OUTER
+## identity on the subtotals: the three sections sum to the printed net change,
+## and the cash balance rolls forward. Neither looks inside a section. So a
+## reader that drops, duplicates or mangles a line WITHIN operating, while
+## copying the operating subtotal correctly off the page, passes everything.
+## That is precisely the error the project is about, since the claim is made at
+## the line-item level, not the subtotal level.
+##
+## Two things in the first 953 filings show the hole is real, not theoretical:
+##   - a located block holding nothing but the six subtotal lines would be
+##     reported as clean. The thinnest block seen so far is 20 lines, so it has
+##     not happened yet, but nothing stops it.
+##   - 5 period-columns pass today on all zeros (AGWAY 10-Qs: net 0, beginning
+##     0, ending 0). 0 = 0 is a true statement and an empty test.
+##
+## REPORTED SEPARATELY, NOT FOLDED INTO `verdict`. The existing verdict decides
+## whether a filing is re-read, and this check has not been measured yet, so
+## wiring it straight into that decision would change what gets paid for on
+## the strength of an unmeasured rule. Same pattern as the relative-materiality
+## screen on the XBRL side: add the columns, keep every old column's meaning,
+## and decide after looking at the numbers.
+section_detail <- function(lab, ord, val) {
+  lo <- tolower(trimws(lab))
+  o  <- order(ord); lo <- lo[o]; val <- val[o]
+  n  <- length(lo)
+  none <- tibble(n_sec_tested = 0L, n_sec_foot = 0L, n_sec_empty = 0L,
+                 n_sec_collapsed = 0L, worst_sec_diff = NA_real_)
+  if (!n) return(none)
+  ## a section's OWN subtotal, discontinued excluded so the continuing
+  ## subtotal is the one taken - the same exclusion the outer check makes
+  sub <- rep(NA_character_, n)
+  for (k in names(SUBTOT$SCF)) {
+    hit <- grepl(SUBTOT$SCF[[k]], lo, perl = TRUE) &
+           !grepl("discontinued", lo, perl = TRUE)
+    sub[hit] <- k
+  }
+  ## a subtotal closes its own section, so each line takes the first subtotal
+  ## at or after it. Same rule as resolve_unplaced() above and as Code/001a.
+  sec <- rep(NA_character_, n); nxt <- NA_character_
+  for (i in rev(seq_len(n))) { if (!is.na(sub[i])) nxt <- sub[i]; sec[i] <- nxt }
+  ## lines that move cash but are never a component of a section
+  excl <- grepl(PAT[["fx"]],  lo, perl = TRUE) |
+          grepl(PAT[["net"]], lo, perl = TRUE) |
+          grepl(PAT[["beg"]], lo, perl = TRUE) |
+          grepl(PAT[["end"]], lo, perl = TRUE) |
+          grepl(ROLL_OTH_PAT, lo, perl = TRUE)
+  tested <- 0L; okn <- 0L; coll <- 0L; empty <- 0L; worst <- NA_real_
+  for (k in names(SUBTOT$SCF)) {
+    ti <- which(sec == k & !is.na(sub))
+    if (!length(ti)) next
+    tgt <- max(ti)                      # the last subtotal of that section
+    tot <- val[tgt]
+    if (is.na(tot)) next
+    si <- which(sec == k & is.na(sub) & !excl)
+    si <- si[si < tgt]
+    ## A SUBTOTAL WITH NO LINES UNDER IT IS THE FINDING, NOT A PASS. This is
+    ## the subtotals-only case: counted and reported, never scored as footing.
+    if (!length(si) || all(is.na(val[si]))) { empty <- empty + 1L; next }
+    ## AN INNER TOTAL IS NOT A COMPONENT, AND COUNTING IT AS ONE IS A DOUBLE
+    ## COUNT. Acme United FY2021 operating prints
+    ##   Net income                                        13,655,679
+    ##   Adjustments to reconcile ...                            (header)
+    ##   Depreciation ... PPP Loan Forgiveness              2,994,594 in total
+    ##   Changes in operating assets and liabilities             (header)
+    ##   Accounts receivable ... Other accrued liabilities -11,509,695 in total
+    ##   Total adjustments                                 -8,515,101
+    ##   Net cash provided by operating activities          5,140,578
+    ## and 13,655,679 + 2,994,594 - 11,509,695 = 5,140,578 exactly. Summing
+    ## "Total adjustments" alongside the lines it totals puts the section out
+    ## by its own adjustments twice. So the plain reading EXCLUDES inner totals.
+    inner <- grepl(INNER_TOT, lo, perl = TRUE) & !is.na(val)
+    comp  <- si[!inner[si]]
+    ## only an inner total under the subtotal, no components of its own
+    if (!length(comp)) { empty <- empty + 1L; next }
+    tested <- tested + 1L
+    tl <- sec_tol(length(comp))
+    d_plain <- sum(val[comp], na.rm = TRUE) - tot
+    ## FALLBACK, FOR A SECTION PRINTED AS SUBTOTALS ONLY. Where the components
+    ## of a block are not printed at all - a continuing/discontinued split, or
+    ## a statement that prints only "Total adjustments" - the inner totals ARE
+    ## the terms. Tried second, so a section that closes plainly is never
+    ## re-read this way. Same order as Code/001a's income build-up collapse:
+    ## plain first, collapsed only if plain does not close.
+    it <- si[inner[si]]
+    d_coll <- NA_real_
+    if (length(it)) {
+      keep   <- c(it, comp[comp > max(it)])
+      d_coll <- sum(val[keep], na.rm = TRUE) - tot
+    }
+    if (abs(d_plain) <= tl) {
+      okn <- okn + 1L; d <- d_plain
+    } else if (!is.na(d_coll) && abs(d_coll) <= tl) {
+      okn <- okn + 1L; coll <- coll + 1L; d <- d_coll
+    } else {
+      d <- if (!is.na(d_coll) && abs(d_coll) < abs(d_plain)) d_coll else d_plain
+    }
+    if (is.na(worst) || abs(d) > abs(worst)) worst <- d
+  }
+  tibble(n_sec_tested = tested, n_sec_foot = okn, n_sec_empty = empty,
+         n_sec_collapsed = coll, worst_sec_diff = worst)
+}
+
 foot <- L %>%
   filter(statement == "SCF") %>%
   group_by(wrdsfname, cik, coname, form, rdate, col_order, period_end,
@@ -795,7 +929,7 @@ foot <- L %>%
     ## then rounds, so rounded components need not sum to the rounded
     ## subtotal. On PRINTED figures that tolerance is one printed unit,
     ## whatever the statement's scale happens to be.
-    tol          = 1,
+    tol          = NET_TOL,
     foots_net    = !is.na(diff_net)  & abs(diff_net)  <= tol,
     foots_roll   = !is.na(diff_roll) & abs(diff_roll) <= tol,
     ## UNTESTED IS NOT FAILED, AND THE DIFFERENCE COSTS MONEY. The verdict
@@ -812,8 +946,44 @@ foot <- L %>%
       foots_roll              ~ "foots",
       TRUE                    ~ "sections foot, roll-forward does not"))
 
+## ---- join the within-section check on ---------------------------------------
+## Grain matches `foot`: one row per filing x period-column.
+sfoot <- L %>%
+  filter(statement == "SCF") %>%
+  group_by(wrdsfname, col_order) %>%
+  summarise(section_detail(line_label, line_order, value_printed),
+            .groups = "drop")
+
+foot <- foot %>%
+  left_join(sfoot, by = c("wrdsfname", "col_order")) %>%
+  mutate(
+    across(c(n_sec_tested, n_sec_foot, n_sec_empty, n_sec_collapsed),
+           ~ coalesce(.x, 0L)),
+    ## "empty" outranks a pass, because a printed subtotal with no lines under
+    ## it is the one failure mode the outer identities cannot see at all.
+    sec_verdict = case_when(
+      n_sec_empty > 0 & n_sec_tested == 0 ~ "subtotals only, no lines",
+      n_sec_tested == 0                   ~ "no section testable",
+      n_sec_empty > 0                     ~ "a section has no lines",
+      n_sec_foot == n_sec_tested          ~ "lines add up",
+      TRUE                                ~ "SECTION LINES FAIL"))
+
 cat("\n=== cash flow footing, by period-column ===\n")
 print(table(foot$verdict))
+
+cat("\n=== within-section check: do the LINES sum to their own subtotal? ===\n")
+print(table(foot$sec_verdict))
+cat(sprintf("sections tested: %d, of which %d add up (%.1f%%)\n",
+            sum(foot$n_sec_tested), sum(foot$n_sec_foot),
+            100 * sum(foot$n_sec_foot) / max(1, sum(foot$n_sec_tested))))
+cat(sprintf("sections with a printed subtotal and NO lines under it: %d\n",
+            sum(foot$n_sec_empty)))
+cat(sprintf("sections needing the inner-total collapse: %d\n",
+            sum(foot$n_sec_collapsed)))
+## The two checks are independent, so the cross-tab is the useful output: the
+## cell that matters is a column the outer identity passes and this one fails.
+cat("\n--- outer identity x within-section ---\n")
+print(table(outer = foot$verdict, lines = foot$sec_verdict))
 
 ## ESCALATE ONLY AN ARITHMETIC CONTRADICTION. "not testable" means a subtotal
 ## was never found, which is usually the locator handing over a truncated
