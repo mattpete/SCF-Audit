@@ -135,7 +135,7 @@ step, the letter is the order inside it.**
 | **001** build the filing list | `001a-build-filing-inventory.R`, `001b-build-entity-screen.R` | one row per filing we could ever want, with every screen recorded as a **column** rather than applied as a filter |
 | **002** pull the statement text | `002a`–`002c` scan, `002d` locate, `002e` export, `002f` run one wave, `002g` run waves until done | finds each statement inside the filing text and files the text into a permanent store partitioned by year |
 | **003** transcribe | `003a-claim-extract-batch.R`, `003b-file-extract-batch.R` | hands out a batch of statements as text files, then turns the model's JSON back into rows |
-| **004** check and requeue | `004a-footing-status.R`, `004b-entity-check.R`, `004c-stage-rescan.R` | one row per filing saying whether its statement adds up, plus a worklist of what to re-read |
+| **004** check and requeue | `004a-footing-status.R`, `004b-entity-check.R`, `004c-stage-rescan.R`, `004d-draw-check-sample.R` | one row per filing saying whether its statement adds up, plus a worklist of what to re-read and a drawn sample to read against the filings |
 | step 5, find revisions | not built | compare each period as originally filed against the same period re-presented later, line by line |
 
 - `000-inventory-helpers.R`, `000-grid-helpers.R` and `000-frame-builder.R` are
@@ -209,11 +209,20 @@ Two rules worth knowing before touching this:
 | inner check | 5,730 of 6,133 sections foot (93.4%); **278 period columns pass the outer checks and fail this one** |
 | queued | 64 filings — 58 arithmetic, 6 missing a subtotal |
 
-**What has not been checked at all: whether a transcription is accurate beyond its
-arithmetic.** Nobody has set a transcribed statement beside the filing and compared
-it line by line. A line read into the wrong column, or a caption transcribed
-loosely, survives all three identities. 25 Walmart statements sit in
-`_validation-walmart/` for exactly this and have not been scored.
+**Whether a transcription is accurate beyond its arithmetic is barely checked.** A
+line read into the wrong column, or a caption transcribed loosely, survives all
+three identities, so the only way to know the error rate is to read filings and
+score them. `004d` draws the sample and writes the sheet: **31 statements drawn,
+1 scored** — Adams Resources FY2023, a pass. 25 Walmart statements also sit in
+`_validation-walmart/` and have not been scored.
+
+Two things about that sample worth knowing before reading anything off it. The 953
+transcribed statements are **not a random slice of the corpus** — `003a` hands out
+work by CIK, so whole firms arrive at once and Adams alone is 93 of the 953. A
+random draw from this pool measures how accurately *these* statements were read,
+which is the question, and says nothing about coverage. And at 889 of 953 filings
+clean, a 30-statement draw is nearly all filings that already foot; the queued 64
+are a separate stratum and need drawing on purpose.
 
 ## What's next, in order
 
@@ -222,8 +231,11 @@ loosely, survives all three identities. 25 Walmart statements sit in
    Alaska Airlines 21. That concentration means a structural cause per company
    rather than random misreading, so six filings read by eye would say how much of
    the 278 is real.
-2. **Hand-check a sample against the filings.** Thirty statements read side by side
-   would settle the accuracy question above.
+2. **Score the 30 statements `004d` has already drawn.** The sheet is
+   `004-extract-status/hand-checks/checks_matt.csv`, with each statement's numbers
+   laid out as the filing prints them in `hand-checks/lines/{accession}.csv` and
+   the sheet naming the `src/c###.txt` the model actually read. Thirty read side
+   by side would settle the accuracy question above.
 3. **Keep transcribing.** It is the only thing that moves the sample.
 4. **Refresh the inventory's `extracted` flag** — it says 494 where the progress logs
    say 953. Assignment reads the logs so nothing is handed out twice, but every count
