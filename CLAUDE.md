@@ -205,9 +205,33 @@ Two rules worth knowing before touching this:
 | entity screen | 13,366 filers with listed common equity, 494 debt-only utilities, 42,297 excluded; **22 cases with known answers, all correct** |
 | text collected | 753,484 filings; 26,880 no usable text; locating **96.6%** on a fresh holdout |
 | transcribed | **953 of 481,814** located statements |
-| outer checks | 1,998 of 2,129 period columns foot (93.8%); 889 of 953 filings clean |
-| inner check | 5,730 of 6,133 sections foot (93.4%); **278 period columns pass the outer checks and fail this one** |
-| queued | 64 filings — 58 arithmetic, 6 missing a subtotal |
+| outer checks | 2,077 of 2,129 period columns foot (**97.6%**); 925 of 953 filings clean |
+| inner check | 5,882 of 6,267 sections foot (93.9%); **304 period columns pass the outer checks and fail this one** |
+| queued | 28 filings — 22 arithmetic, 6 missing a subtotal |
+
+Those figures moved on 7 Dec 2026, when the 58-filing arithmetic queue was read
+rather than re-transcribed. **Not one of the seven filings opened was a bad
+transcription** — the numbers matched the filings and the subtotal-matching
+patterns were wrong, so 36 filings left the queue without anyone paying for a
+re-read. Four caption rules changed, each named in `000-frame-builder.R` beside
+the filing that forced it: a subtotal need not say "Net" (Abbott writes
+`Cash Flows (Used in) Financing Activities`); words may sit between "effect of"
+and the currency word (Akorn writes `Effect of changes in exchange rates`); an
+unqualified caption beats a "continuing operations" one where both exist (Adams
+Resources words operating and investing alike); and a colon marks a heading only
+where the heading and the subtotal are otherwise identical (Agway prints a real
+subtotal with a trailing colon).
+
+**The fourth of those nearly went in silently and is the cautionary tale.** One
+`grepl` in that file lacked `perl = TRUE`. It had never mattered, because every
+pattern was plain — but a lookahead cannot compile without it, the error landed
+in a `tryCatch` that returns the data unchanged, and the pass that works out
+which period column a lone printed number belongs to stopped running. No error
+printed. 2,896 values sat in the wrong column and within-section failures went
+from 322 columns to 1,202. **Measure a pattern change against a rebuild of the
+previous patterns on the same input, not against the stored file** — the stored
+file did not even carry the within-section columns, so there was nothing to
+compare to until the old version was re-run.
 
 **Whether a transcription is accurate beyond its arithmetic is barely checked.** A
 line read into the wrong column, or a caption transcribed loosely, survives all
@@ -226,11 +250,12 @@ are a separate stratum and need drawing on purpose.
 
 ## What's next, in order
 
-1. **Read one statement from each of the six clusters behind the 278 inner-check
-   failures.** AAR carries 78 of them, AMD 44, Abbott 37, IKON 31, Cheniere 23,
+1. **Read one statement from each of the six clusters behind the 304 inner-check
+   failures.** AAR carries 87 of them, AMD 44, IKON 40, Abbott 37, Cheniere 23,
    Alaska Airlines 21. That concentration means a structural cause per company
    rather than random misreading, so six filings read by eye would say how much of
-   the 278 is real.
+   the 304 is real — and the arithmetic queue, read the same way on 7 Dec, turned
+   out to be the patterns and not the transcriptions every time.
 2. **Score the 30 statements `004d` has already drawn.** The sheet is
    `004-extract-status/hand-checks/checks_matt.csv`, with each statement's numbers
    laid out as the filing prints them in `hand-checks/lines/{accession}.csv` and

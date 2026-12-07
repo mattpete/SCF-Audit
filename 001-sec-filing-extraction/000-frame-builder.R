@@ -215,10 +215,54 @@ one <- function(r) {
 ## Anchoring to ^net cash fixes the first; allowing parentheses, commas and
 ## slashes in between fixes the second. On Bristol-Myers this takes the
 ## resolver from 0 of 18 cells placed to 18 of 18, all correct.
+## "NET" IS OPTIONAL, AND A LABEL ENDING IN A COLON IS A HEADING, NOT A TOTAL.
+## Abbott's FY2003 10-K prints its financing subtotal with no "net" at all, and
+## words it exactly like the section heading above it:
+##   Cash Flows (Used in) Financing Activities:        (heading, no figure)
+##   Cash Flows (Used in) Financing Activities      -1,211,414
+## Requiring "^net cash" found neither, so financing came back empty and the
+## whole statement read as off by $1.4bn - the largest miss in the first 953
+## filings, on a statement that foots exactly. Dropping the "net" requirement
+## alone would match the heading too, so the two are one change: allow the
+## missing "net", and refuse any label that ends in a colon. 37 of the 278
+## within-section failures are Abbott on this one line.
+NOT_A_HEADING <- "(?!.*:\\s*$)"
+## WITHOUT "NET", THE CAPTION MUST SAY PROVIDED OR USED - "FROM" IS A HEADING.
+## Dropping the "net" requirement to reach Abbott also matched the three bare
+## headings "Cash flows from operating / investing / financing activities",
+## which many filers print with no colon to disqualify them. Each section then
+## had TWO subtotals, one of them carrying no figure, and the resolver that
+## places a lone number against its section's own subtotal declines when a
+## section does not resolve to a single total - so it stopped placing anything.
+## Measured: 2,896 values stayed in the wrong column, 6,428 rows stayed flagged
+## as unplaced, and within-section failures went from 322 columns to 1,202.
+## Abbott's subtotal is "Cash Flows (Used in) Financing Activities", so
+## requiring provided|used where "net" is absent keeps it and drops all three
+## headings. The "net" branch still allows "from", which is where
+## "Net cash flows from operating activities" lives.
+##
+## THE COLON GUARD BELONGS ONLY ON THE BRANCH THAT NEEDS IT. Applying it to
+## both branches dropped Agway's investing subtotal, which is printed
+##   Net cash flows provided by (used in) investing activities:        133
+## - a trailing colon on a line that carries a figure. Six Agway columns that
+## had footed exactly then failed by that figure. A colon only disambiguates
+## where the heading and the subtotal are otherwise identical, which is the
+## no-"net" case; a caption that says "net cash" was never ambiguous, so it
+## keeps the original rule.
+sub_pat <- function(word)
+  paste0("^(?:net cash (flows? )?[a-z (),/]*(provided|used|from)",
+         "|", NOT_A_HEADING, "cash (flows? )?[a-z (),/]*(provided|used))",
+         "[a-z (),/]*", word)
+## Deprioritised, never dropped: see grab() for the Adams Resources case this
+## exists for. DEFINED HERE, WITH THE OTHER PATTERNS, AND NOT BESIDE grab().
+## resolve_netchange() reads it from inside a tryCatch that swallows errors, so
+## a definition further down makes the pass silently do nothing - exactly the
+## trap PAT fell into, recorded below.
+SOFT_CONT <- "continuing operation"
 SUBTOT <- list(
-  SCF = c(op  = "^net cash (flows? )?[a-z (),/]*(provided|used|from)[a-z (),/]*operat",
-          inv = "^net cash (flows? )?[a-z (),/]*(provided|used|from)[a-z (),/]*invest",
-          fin = "^net cash (flows? )?[a-z (),/]*(provided|used|from)[a-z (),/]*financ"),
+  SCF = c(op  = sub_pat("operat"),
+          inv = sub_pat("invest"),
+          fin = sub_pat("financ")),
   ## Each balance-sheet subtotal closes the run of lines above it, exactly as a
   ## cash flow section subtotal does. Ordered as printed so the section walk
   ## assigns each line to the first subtotal at or after it.
@@ -329,10 +373,27 @@ ROLL_OTH_PAT <- local({
 ## looks exactly like a rule that never matches. Keep definitions above use.
 
 PAT <- c(
-  op  = "net cash.{0,40}operat|cash (provided|used).{0,30}operat",
-  inv = "net cash.{0,40}invest|cash (provided|used).{0,30}invest",
-  fin = "net cash.{0,40}financ|cash (provided|used).{0,30}financ",
-  fx  = "effect of (exchange|foreign|currency)",
+  ## the third alternative is Abbott's "Cash Flows (Used in) Financing
+  ## Activities" - a subtotal with no "net" and punctuation where a word goes.
+  ## See NOT_A_HEADING above: here the LAST match is taken and a heading always
+  ## precedes its own subtotal, so the heading matching is harmless.
+  ## THE HEADING GUARD IS NOT OPTIONAL ONCE "NET" IS. Without it the third
+  ## alternative matches Abbott's financing HEADING, which carries no figure
+  ## and no "continuing operations" - so the soft exclusion below preferred the
+  ## heading over the real subtotal and emptied financing on 11 Abbott filings
+  ## that had been footing. Measured: 24 new failures, all from this one
+  ## interaction. The last-match rule tolerated headings; the soft exclusion
+  ## does not, because it reorders the candidates.
+  op  = paste0("net cash.{0,40}operat|cash (provided|used).{0,30}operat|^", NOT_A_HEADING, "cash flows?[a-z (),/]*(provided|used)[a-z (),/]*operat"),
+  inv = paste0("net cash.{0,40}invest|cash (provided|used).{0,30}invest|^", NOT_A_HEADING, "cash flows?[a-z (),/]*(provided|used)[a-z (),/]*invest"),
+  fin = paste0("net cash.{0,40}financ|cash (provided|used).{0,30}financ|^", NOT_A_HEADING, "cash flows?[a-z (),/]*(provided|used)[a-z (),/]*financ"),
+  ## WORDS MAY SIT BETWEEN "EFFECT OF" AND THE CURRENCY WORD. Akorn prints
+  ## "Effect of changes in exchange rates on cash and cash equivalents", which
+  ## "effect of (exchange|...)" cannot match because it requires the currency
+  ## word to follow immediately. Measured over the first 953 filings: 460 print
+  ## an exchange-rate line, this pattern found 448 and missed 12, all Akorn,
+  ## all this wording - and each miss reads as the whole statement failing.
+  fx  = "effect of [a-z ]{0,25}(exchange|foreign|currency)",
   ## the roll-forward lines come from ROLL, defined with the resolver, so the
   ## check and the resolver cannot disagree about which line is the net change
   net = ROLL[["net"]], beg = ROLL[["beg"]], end = ROLL[["end"]],
@@ -394,6 +455,11 @@ resolve_netchange <- function(d) {
   sec <- unlist(lapply(c("op", "inv", "fin"), function(k) {
     i <- grep(PAT[[k]], lab, perl = TRUE)
     i <- i[!grepl("discontinued", lab[i], perl = TRUE)]
+    ## prefer an unqualified caption over a "continuing operations" one, the
+    ## same way grab() and section_detail() do, so all three agree on which
+    ## line is a section's subtotal
+    j <- i[!grepl(SOFT_CONT, lab[i], perl = TRUE)]
+    if (length(j)) i <- j
     if (length(i)) i[length(i)] else NULL
   }))
   if (!length(sec)) return(d)
@@ -503,7 +569,14 @@ resolve_unplaced <- function(d, stmt) {
   ## section boundaries: a subtotal closes its own section, so each line takes
   ## the first subtotal at or after it. Same rule as 001a uses on the XBRL side.
   sub <- rep(NA_character_, length(ord))
-  for (k in names(SB)) sub[grepl(SB[[k]], lab)] <- k
+  ## perl = TRUE, LIKE EVERY OTHER MATCH IN THIS FILE. It was the only one
+  ## missing, which did not matter while the patterns were plain, and then
+  ## mattered a great deal: the heading guard above is a lookahead, TRE cannot
+  ## compile it, and the error surfaced inside the tryCatch that wraps this
+  ## pass - so the resolver silently placed nothing at all. 2,896 values stayed
+  ## in the wrong column and within-section failures went 322 -> 1,202, with no
+  ## error printed anywhere. Same trap as the PAT-defined-too-late note above.
+  for (k in names(SB)) sub[grepl(SB[[k]], lab, perl = TRUE)] <- k
   sec <- rep(NA_character_, length(ord))
   nxt <- NA_character_
   for (i in rev(seq_along(ord))) {
@@ -704,11 +777,36 @@ cat(sprintf("rows with surplus numbers: %6d across %d filings%s\n",
 ## Label wordings vary a lot, so the patterns are deliberately loose and the
 ## LAST match in a section is taken - the subtotal, not the section header.
 
-grab <- function(lab, val, p, not = NA_character_) {
+## A SOFT EXCLUSION: PREFER THE UNQUALIFIED LINE, BUT TAKE THE QUALIFIED ONE
+## IF IT IS ALL THERE IS. `not` drops a line outright; `soft` only deprioritises
+## it. The case is "continuing operations", which some filers use as the whole
+## caption of a section's subtotal. Adams Resources' 10-Ks print
+##   Net cash provided by continuing operations        9,201   (operating)
+##   Net cash provided by operating activities         9,201
+##   Net cash used in continuing operations           -1,190   (investing)
+##   Net cash used in investing activities            -1,190
+## Three of those four satisfy the operating pattern, because "operations"
+## contains "operat", and the last match wins - so operating was read as the
+## INVESTING figure and the column came out $46m short with both sections
+## carrying the same number. Alabama Gas has the same shape on its cash
+## balance, printing "at end of period" twice, once in total and once for
+## continuing operations only, which made the roll-forward fail by the
+## discontinued balance.
+##
+## A HARD EXCLUSION WOULD BREAK ABBOTT. Its 2004-2008 statements print ONLY
+## "...of Continuing Operations" subtotals, with no unqualified line anywhere,
+## so dropping those lines outright loses all three sections. Preferring the
+## unqualified line and falling back keeps both filers right, and is the same
+## plain-reading-first order as the inner-total collapse below.
+grab <- function(lab, val, p, not = NA_character_, soft = NA_character_) {
   lo <- tolower(lab)
   i  <- grep(p, lo, perl = TRUE)
   if (!is.na(not)) i <- i[!grepl(not, lo[i], perl = TRUE)]
   if (!length(i)) return(NA_real_)
+  if (!is.na(soft)) {
+    j <- i[!grepl(soft, lo[i], perl = TRUE)]
+    if (length(j)) i <- j
+  }
   val[i[length(i)]]
 }
 
@@ -809,6 +907,18 @@ section_detail <- function(lab, ord, val) {
   for (k in names(SUBTOT$SCF)) {
     hit <- grepl(SUBTOT$SCF[[k]], lo, perl = TRUE) &
            !grepl("discontinued", lo, perl = TRUE)
+    ## A "CONTINUING OPERATIONS" SUBTOTAL STAYS MARKED HERE, AND IS ONLY
+    ## DEPRIORITISED WHEN THE SECTION'S TOTAL IS CHOSEN BELOW. Unmarking it
+    ## was tried first and it broke every continuing/discontinued split.
+    ## Walmart 2003-2008 prints
+    ##   Net cash provided by operating activities of continuing operations  2,614
+    ##   Net cash provided by operating activities of discontinued operations   39
+    ##   Net cash provided by operating activities                           2,653
+    ## and unmarking the first line turned 2,614 into a COMPONENT of the
+    ## section it totals, so the operating lines were counted once each plus
+    ## 2,614 again. Measured: within-section failures went from 403 columns to
+    ## 1,235. Marking it and preferring the unqualified line for the total
+    ## keeps it out of the components and still reads Adams Resources right.
     sub[hit] <- k
   }
   ## a subtotal closes its own section, so each line takes the first subtotal
@@ -825,7 +935,11 @@ section_detail <- function(lab, ord, val) {
   for (k in names(SUBTOT$SCF)) {
     ti <- which(sec == k & !is.na(sub))
     if (!length(ti)) next
-    tgt <- max(ti)                      # the last subtotal of that section
+    ## the last subtotal of that section, preferring one not captioned for
+    ## continuing operations - see grab() for why, and the note above for why
+    ## the qualified line is still marked
+    unq <- ti[!grepl(SOFT_CONT, lo[ti], perl = TRUE)]
+    tgt <- max(if (length(unq)) unq else ti)
     tot <- val[tgt]
     if (is.na(tot)) next
     si <- which(sec == k & is.na(sub) & !excl)
@@ -892,18 +1006,18 @@ foot <- L %>%
     ##
     ## The dollar values are kept beside them, so a reader still sees the
     ## section totals in the units the rest of the frame uses.
-    op  = grab(line_label, value_printed, PAT[["op"]],  NOT[["op"]]),
-    inv = grab(line_label, value_printed, PAT[["inv"]], NOT[["inv"]]),
-    fin = grab(line_label, value_printed, PAT[["fin"]], NOT[["fin"]]),
+    op  = grab(line_label, value_printed, PAT[["op"]],  NOT[["op"]],  SOFT_CONT),
+    inv = grab(line_label, value_printed, PAT[["inv"]], NOT[["inv"]], SOFT_CONT),
+    fin = grab(line_label, value_printed, PAT[["fin"]], NOT[["fin"]], SOFT_CONT),
     fx  = grab(line_label, value_printed, PAT[["fx"]]),
     net = grab(line_label, value_printed, PAT[["net"]], NOT[["net"]]),
-    beg = grab(line_label, value_printed, PAT[["beg"]], NOT[["beg"]]),
-    end = grab(line_label, value_printed, PAT[["end"]], NOT[["end"]]),
+    beg = grab(line_label, value_printed, PAT[["beg"]], NOT[["beg"]], SOFT_CONT),
+    end = grab(line_label, value_printed, PAT[["end"]], NOT[["end"]], SOFT_CONT),
     oth = grab_oth(line_label, value_printed),
     disc = grab_disc(line_order, line_label, value_printed),
-    op_usd  = grab(line_label, amount, PAT[["op"]],  NOT[["op"]]),
-    inv_usd = grab(line_label, amount, PAT[["inv"]], NOT[["inv"]]),
-    fin_usd = grab(line_label, amount, PAT[["fin"]], NOT[["fin"]]),
+    op_usd  = grab(line_label, amount, PAT[["op"]],  NOT[["op"]],  SOFT_CONT),
+    inv_usd = grab(line_label, amount, PAT[["inv"]], NOT[["inv"]], SOFT_CONT),
+    fin_usd = grab(line_label, amount, PAT[["fin"]], NOT[["fin"]], SOFT_CONT),
     n_lines = n(), .groups = "drop") %>%
   mutate(
     ## A SECTION THAT IS NOT PRINTED COUNTS AS ZERO, AND THAT IS SAFE. Adams

@@ -49,7 +49,7 @@ order inside it.
 | **001** | build the filing list: every filing we could want, with the screens as columns | `001a-build-filing-inventory.R`, `001b-build-entity-screen.R` | **built and run.** 913,756 rows, 780,364 filings to fetch |
 | **002** | pull the statement text off WRDS for the uncollected part of the list | `002a`–`002c` scan, `002d` locates, `002e` exports, driven by `002f`/`002g` | **built and run to completion, 2026-11-23.** 753,484 of 780,368 collected (96.6%); 26,880 hold no printed statement; 4 left, all filed since the list was last built |
 | **003** | turn that text into JSON line items — **in harness, not an API** — and file them as parquet | `003a-claim-extract-batch.R`, `003b-file-extract-batch.R`, which calls `000-frame-builder.R` | **built.** 953 statements transcribed of 481,814 located |
-| **004** | check each statement's own arithmetic and requeue what failed; draw a sample to read against the filings | `004a-footing-status.R`, `004b-entity-check.R`, `004c-stage-rescan.R`, `004d-draw-check-sample.R` | **built and run.** 64 filings in the arithmetic rescan queue; 31 statements drawn to hand-check, 1 scored |
+| **004** | check each statement's own arithmetic and requeue what failed; draw a sample to read against the filings | `004a-footing-status.R`, `004b-entity-check.R`, `004c-stage-rescan.R`, `004d-draw-check-sample.R` | **built and run.** 22 filings in the arithmetic rescan queue, down from 58 once the queue was read rather than re-transcribed; 31 statements drawn to hand-check, 1 scored |
 | step 5 | compare filings to find revised line items | none yet — **but see below** | not started |
 
 `002a`–`002c` each have a `-grid` twin: the same scan as a 100-slice SGE array
