@@ -1,9 +1,9 @@
 ## ============================================================================
-## 040b  WHOSE STATEMENT IS IT?                           step 040, check and requeue
+## 004b  WHOSE STATEMENT IS IT?                           step 004, check and requeue
 ## Reads each located block and asks whether the entity printed above the table
 ## is the filer the inventory says. Writes a flag per filing.
-## In : 030a-extract-batches/*/src/c###.txt + manifest.csv
-## Out: 040-extract-status/entity_flags.csv   accession -> entity_mismatch, who
+## In : 003a-extract-batches/*/src/c###.txt + manifest.csv
+## Out: 004-extract-status/entity_flags.csv   accession -> entity_mismatch, who
 ## ============================================================================
 ## THE ONE ERROR CLASS THE ARITHMETIC CANNOT SEE. Every other check in this
 ## pipeline tests a statement against itself: do the sections sum to the net
@@ -40,8 +40,8 @@ suppressPackageStartupMessages({
 })
 
 SD <- Sys.getenv("SEC_DATA_PATH"); stopifnot(nzchar(SD))
-BD <- paste0(SD, "/030a-extract-batches")
-OD <- paste0(SD, "/040-extract-status")
+BD <- paste0(SD, "/003a-extract-batches")
+OD <- paste0(SD, "/004-extract-status")
 dir.create(OD, recursive = TRUE, showWarnings = FALSE)
 
 ## words that identify nobody - two filers sharing only these are not a match

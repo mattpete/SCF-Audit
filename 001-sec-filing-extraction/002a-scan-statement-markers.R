@@ -1,5 +1,5 @@
 ## ============================================================================
-## 020a  SCAN STATEMENT MARKERS           step 020, pull the statement text
+## 002a  SCAN STATEMENT MARKERS           step 002, pull the statement text
 ## One remote grep pass per filing: every statement title, subtotal, roll-
 ## forward and SCALE line, with its line number. The scale patterns are the
 ## reason a chunk can be padded up far enough to include the multiplier.
@@ -13,7 +13,7 @@ suppressMessages({library(keyring); library(ssh)})
 ## run the same chain over a different sample WITHOUT overwriting the original
 ## cache, which holds the only record of which filings the README numbers refer
 ## to and cannot be regenerated (Matt, 2026-11-18).
-PILOT <- Sys.getenv("PILOT", "020-locator-pilot")
+PILOT <- Sys.getenv("PILOT", "002-locator-pilot")
 SP <- paste0(Sys.getenv("SEC_DATA_PATH"), "/", PILOT, "/cache/")
 dev <- readRDS(paste0(SP, "dev_d.rds")); tst <- readRDS(paste0(SP, "loc_d.rds"))
 d <- unique(rbind(cbind(dev[, c("wrdsfname","form")], set="dev"),
@@ -23,7 +23,7 @@ d <- d[!duplicated(d$wrdsfname), ]
 S <- "[[:space:]]+"; W <- ".{0,40}"
 ## An OPTIONAL space, because Norwood Financial writes "Cashflows" as one word
 ## and a required space missed its cash flow statement entirely. Same fix as
-## in 020c (Matt, 2026-11-18).
+## in 002c (Matt, 2026-11-18).
 S0 <- "[[:space:]]*"
 PAT <- paste0(
   ## titles
@@ -81,7 +81,7 @@ PAT <- paste0(
   ## Windows, which wraps the pattern in DOUBLE quotes - so a "$(" sequence
   ## anywhere in it becomes command substitution and the remote shell executes
   ## part of the regex. The symptom is silent and total: grep returns nothing
-  ## for every filing, 020a saves an EMPTY marker file over the good one, and
+  ## for every filing, 002a saves an EMPTY marker file over the good one, and
   ## the next script reports zero rows with no error anywhere. shQuote(type =
   ## "sh") below is the actual fix; this ordering is belt and braces.
   "|^", S, "?(revenues?|sales)", S, "?[,:]?", S, "?[0-9($]",
@@ -166,7 +166,7 @@ PAT <- paste0(
   ## statements section explicitly, which is stronger than any window width:
   ## the statements are the blocks BETWEEN the separators.
   ##
-  ## Added for dev/locate-anchored.R, which anchors on the cash flow statement (the one we
+  ## Added for dev-locate-anchored.R, which anchors on the cash flow statement (the one we
   ## locate most reliably) and then looks for the other two inside that
   ## section. legacy/build-rank-candidates does not read these and is unaffected.
   ## Words get between "accompanying" and "notes": United Continental writes
@@ -226,7 +226,7 @@ PAT <- paste0(
 ##
 ## Why it is OUT of PAT is performance, and it cannot be fixed by relaxing the
 ## rule instead: the 60-character cap IS the semantics. De-bound it and prose
-## lines ending "...of the Company." match too (measured on the 020c twin:
+## lines ending "...of the Company." match too (measured on the 002c twin:
 ## 980 extra marker rows per 100 filings). So the rule is unchanged and the
 ## stream it sees is narrowed.
 ##

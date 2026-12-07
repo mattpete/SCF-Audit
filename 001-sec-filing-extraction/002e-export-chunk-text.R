@@ -1,9 +1,9 @@
 ## ============================================================================
-## 020e  EXPORT EVERY CANDIDATE, FLAGGED       step 020, pull the statement text
+## 002e  EXPORT EVERY CANDIDATE, FLAGGED       step 002, pull the statement text
 ## The counterpart to legacy/export-chunk-text-approach-a for approach B. Instead of sending the one block the
 ## locator chose, send every block that passed the structure test and let the
 ## model decide which belongs to the company on this filing row.
-## In : cache/chunks_anch.rds (dev/locate-anchored.R)
+## In : cache/chunks_anch.rds (dev-locate-anchored.R)
 ## Out: extract/candidates.jsonl, cache/candtext.rds
 ## ============================================================================
 ## WHY SEND SEVERAL (Matt, 2026-11-17). A combined 10-K holds two or more
@@ -28,21 +28,21 @@
 ## block, how many other cash flow statements sit between it and the anchor,
 ## and the company name and CIK on this filing row. The first two are evidence
 ## about which entity the block belongs to; the third is the answer it has to
-## match. Nothing is discarded here - dev/locate-anchored.R ranks, this ships the whole list.
+## match. Nothing is discarded here - dev-locate-anchored.R ranks, this ships the whole list.
 suppressMessages({library(DBI); library(RPostgres); library(keyring)
                   library(ssh); library(jsonlite)})
-## PILOT names the run's cache directory, as in 020a/d/g/m/k. ONLY_N pulls the
+## PILOT names the run's cache directory, as in 002a/d/g/m/k. ONLY_N pulls the
 ## text for a random N filings instead of all of them, which is what a review
 ## sample needs - the full pull is a long remote job for text nobody will read.
-PILOT  <- Sys.getenv("PILOT", "020-locator-pilot")
+PILOT  <- Sys.getenv("PILOT", "002-locator-pilot")
 ONLY_N <- as.integer(Sys.getenv("ONLY_N", "0"))
 SP  <- paste0(Sys.getenv("SEC_DATA_PATH"), "/", PILOT, "/cache/")
 OUT <- paste0(Sys.getenv("SEC_DATA_PATH"), "/", PILOT, "/extract/")
 dir.create(OUT, recursive = TRUE, showWarnings = FALSE)
 stopifnot(nzchar(Sys.getenv("SEC_DATA_PATH")))
 
-## Which locator's candidates to ship. "anch" = dev/locate-anchored.R (approach B),
-## "hdr" = 020d (approach C, cut at page headers).
+## Which locator's candidates to ship. "anch" = dev-locate-anchored.R (approach B),
+## "hdr" = 002d (approach C, cut at page headers).
 IN  <- Sys.getenv("IN_CHUNKS", "chunks_hdr.rds")
 C <- readRDS(paste0(SP, IN))
 cat("reading", IN, "
@@ -153,7 +153,7 @@ cat("\ntext resolved for", sum(!is.na(D$text) & nzchar(D$text)), "of", nrow(D), 
 ## ---- drop page furniture -------------------------------------------------
 ## Same list as legacy/export-chunk-text-approach-a. The notes reference and the Table of Contents line are
 ## removed from what the MODEL reads while remaining available as BOUNDARY
-## markers in dev/locate-anchored.R - dev/locate-anchored.R reads the marker file, not this text.
+## markers in dev-locate-anchored.R - dev-locate-anchored.R reads the marker file, not this text.
 FURNITURE <- paste0(
   "^(back to |return to )?table of contents$|^index$",
   "|^see (the )?(accompanying|notes)|^the accompanying notes",

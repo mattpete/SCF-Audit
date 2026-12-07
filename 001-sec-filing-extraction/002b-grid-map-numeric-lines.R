@@ -1,6 +1,6 @@
 ## ============================================================================
-## 020b-grid  MAP NUMERIC LINES, ON THE WRDS GRID         step 020, pull the statement text
-## Same scan as 020b-map-numeric-lines.R, run as an SGE array job.
+## 002b-grid  MAP NUMERIC LINES, ON THE WRDS GRID         step 002, pull the statement text
+## Same scan as 002b-map-numeric-lines.R, run as an SGE array job.
 ## In : cache/markers4_raw.rds  (or FILE_LIST)
 ## Out: cache/numlines{OUT_SUFFIX}.rds
 ## ============================================================================
@@ -11,8 +11,8 @@
 ## grid matters least. It is here for completeness and so a wave can be run
 ## with one mechanism rather than two.
 ##
-## 020b-map-numeric-lines.R remains authoritative; its remote body is read out
-## of it at run time. See the header of 020a-grid for the config list.
+## 002b-map-numeric-lines.R remains authoritative; its remote body is read out
+## of it at run time. See the header of 002a-grid for the config list.
 ##
 ## Output format differs from the marker scans - one line per filing,
 ## "#<wrdsfname> <lineno> <lineno> ..." - so it has its own parse rather than
@@ -20,10 +20,10 @@
 ## ============================================================================
 source("001-sec-filing-extraction/000-grid-helpers.R")
 
-PILOT <- Sys.getenv("PILOT", "020-locator-pilot")
+PILOT <- Sys.getenv("PILOT", "002-locator-pilot")
 SP    <- paste0(Sys.getenv("SEC_DATA_PATH"), "/", PILOT, "/cache/")
 SUF   <- Sys.getenv("OUT_SUFFIX", "")
-SRC   <- "001-sec-filing-extraction/020b-map-numeric-lines.R"
+SRC   <- "001-sec-filing-extraction/002b-map-numeric-lines.R"
 stopifnot(nzchar(Sys.getenv("SEC_DATA_PATH")))
 
 ## ---- the filing list -------------------------------------------------------
@@ -35,21 +35,21 @@ if (nzchar(FILE_LIST)) {
   cat("filing list from", FILE_LIST, "\n")
 } else {
   ## markers3.rds is an early intermediate a fresh sample never produces, so
-  ## fall back to what 020a writes - same rule as the SSH version
+  ## fall back to what 002a writes - same rule as the SSH version
   mf <- paste0(SP, "markers3.rds")
   if (!file.exists(mf)) mf <- paste0(SP, "markers4_raw.rds")
   ff <- unique(readRDS(mf)$wrdsfname)
 }
 cat("filings:", length(ff), "\n")
 
-## ---- the remote body, read out of 020b -------------------------------------
+## ---- the remote body, read out of 002b -------------------------------------
 P <- grid_patterns(SRC)
 
 ## ---- run -------------------------------------------------------------------
 acc <- grid_run(ff, P$remote, jobname = "scfnum",
                 keep = identical(Sys.getenv("GRID_KEEP"), "1"))
 
-## ---- parse (mirrors the loop at the foot of 020b) --------------------------
+## ---- parse (mirrors the loop at the foot of 002b) --------------------------
 ## No paste(collapse) - strsplit() is element-wise and the lines arrive already
 ## split, so concatenating them first only risks R's 2^31-1 byte string limit.
 ## That limit is not hypothetical: the same construct in grid_parse_markers()

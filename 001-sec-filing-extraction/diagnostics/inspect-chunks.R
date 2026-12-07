@@ -1,6 +1,6 @@
 ## Eyeball the finally-chosen cash-flow chunks: header present? runs to the end?
 suppressMessages({library(keyring); library(ssh)})
-SP <- paste0(Sys.getenv("SEC_DATA_PATH"), "/020-locator-pilot/cache/")
+SP <- paste0(Sys.getenv("SEC_DATA_PATH"), "/002-locator-pilot/cache/")
 pk <- readRDS(paste0(SP, "pick7.rds"))
 d <- pk[pk$kind == "cf", ]
 set.seed(11); d <- d[sample(nrow(d), 5), ]

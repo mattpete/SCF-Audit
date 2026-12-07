@@ -1,16 +1,16 @@
 ## ============================================================================
-## 030a  CLAIM A BATCH TO TRANSCRIBE                     step 030, transcribe
+## 003a  CLAIM A BATCH TO TRANSCRIBE                     step 003, transcribe
 ## Picks your next N uncollected-but-not-yet-extracted filings and writes each
 ## located statement out as its own text file for a model to read in harness.
-## In : 020-statement-text/ (what 020e filed), 010a-filing-inventory/ (what 010a built)
-## Out: 030a-extract-batches/{batch}/src/c###.txt  one file per statement
-##      030a-extract-batches/{batch}/manifest.csv  idx -> filing metadata
-##      030a-extract-batches/{batch}/res/         empty; the model writes here
+## In : 002-statement-text/ (what 002e filed), 001a-filing-inventory/ (what 001a built)
+## Out: 003a-extract-batches/{batch}/src/c###.txt  one file per statement
+##      003a-extract-batches/{batch}/manifest.csv  idx -> filing metadata
+##      003a-extract-batches/{batch}/res/         empty; the model writes here
 ## ============================================================================
 ## WHY THE MODEL NEVER PICKS ITS OWN WORK. Two people run this at once. If the
 ## model chose filings it would choose the same ones twice, and nothing would
 ## stop it logging work it had not done. So claiming is a script, logging is a
-## script (030b), and the model only ever reads src/c###.txt and writes res/c###.json.
+## script (003b), and the model only ever reads src/c###.txt and writes res/c###.json.
 ## That is also what makes two different people's runs comparable: the inputs
 ## are picked the same way regardless of who is driving.
 ##
@@ -35,7 +35,7 @@ WHO     <- who_am_i()
 BATCH   <- Sys.getenv("BATCH", paste0("extract-", WHO, "-",
                                       format(Sys.time(), "%Y%m%d-%H%M%S")))
 SD  <- Sys.getenv("SEC_DATA_PATH"); stopifnot(nzchar(SD))
-DIR <- paste0(SD, "/030a-extract-batches/", BATCH)
+DIR <- paste0(SD, "/003a-extract-batches/", BATCH)
 
 ## ---- 1. whose turn, and which filings -------------------------------------
 ## inv_todo already filters to filings that are collected but not extracted,
@@ -47,7 +47,7 @@ if (!nrow(todo)) { cat("nothing left to extract for", WHO, "\n"); quit(status = 
 ## rank 1 only: the locator's best candidate. A filing whose rank-1 block is
 ## wrong shows up as found=FALSE in the transcription and gets re-queued, which
 ## is cheaper than transcribing every candidate up front.
-ct <- open_dataset(paste0(SD, "/020-statement-text")) |>
+ct <- open_dataset(paste0(SD, "/002-statement-text")) |>
   filter(accession %in% todo$accession, kind == KIND, rank == 1) |>
   select(wrdsfname, accession, cik, coname, form_wrds, fdate, rdate, chars, text) |>
   collect() |>
@@ -82,4 +82,4 @@ cat("ciks:", n_distinct(ct$cik), " fdate:", format(min(ct$fdate)), "to",
     format(max(ct$fdate)), "\n")
 cat("chars: median", median(ct$chars), " max", max(ct$chars), "\n\n")
 cat("Now transcribe them: see 001-sec-filing-extraction/prompt/EXTRACT-RUNBOOK.md\n")
-cat("Then file them:  BATCH=", BATCH, " Rscript 001-sec-filing-extraction/030b-file-extract-batch.R\n", sep = "")
+cat("Then file them:  BATCH=", BATCH, " Rscript 001-sec-filing-extraction/003b-file-extract-batch.R\n", sep = "")

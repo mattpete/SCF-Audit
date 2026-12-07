@@ -1,8 +1,8 @@
 #!/usr/bin/perl
-## dev/export-for-review  EXPORT FOR REVIEW  -  not in the chain: VALIDATION.
+## dev-export-for-review  EXPORT FOR REVIEW  -  not in the chain: VALIDATION.
 # Export located statement text to a folder a HUMAN can navigate, with an index.
 #
-#   perl dev/export-for-review.pl <chunks.jsonl> <outdir> [name-pattern]
+#   perl dev-export-for-review.pl <chunks.jsonl> <outdir> [name-pattern]
 #
 # With a name pattern it exports every chunk whose company name matches (case
 # insensitive). With no pattern it exports everything, which is ~5 MB of text.

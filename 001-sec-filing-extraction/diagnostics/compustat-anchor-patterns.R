@@ -1,6 +1,6 @@
 ## PASS 3a: build + cache the Compustat anchor patterns per chunk.
 suppressMessages({library(DBI); library(RPostgres); library(keyring)})
-SP <- paste0(Sys.getenv("SEC_DATA_PATH"), "/020-locator-pilot/cache/")
+SP <- paste0(Sys.getenv("SEC_DATA_PATH"), "/002-locator-pilot/cache/")
 C <- readRDS(paste0(SP, "chunks3.rds")); K <- C
 
 wrds <- dbConnect(Postgres(), host='wrds-pgdata.wharton.upenn.edu', port=9737,

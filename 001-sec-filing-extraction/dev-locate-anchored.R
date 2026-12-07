@@ -1,10 +1,10 @@
 ## ============================================================================
-## dev/locate-anchored  LOCATE BY ANCHORING ON THE CASH FLOW STATEMENT
+## dev-locate-anchored  LOCATE BY ANCHORING ON THE CASH FLOW STATEMENT
 ##                                          not in the chain
 ## An ALTERNATIVE to legacy/build-rank-candidates, not a successor. legacy/build-rank-candidates stays in the chain and is
 ## untouched; this script writes its own outputs so the two can be compared
 ## filing by filing.
-## In : cache/markers4_raw.rds (020a), cache/numlines.rds (020b)
+## In : cache/markers4_raw.rds (002a), cache/numlines.rds (002b)
 ## Out: cache/chunks_anch.rds (candidates), cache/pick_anch.rds (rank 1),
 ##      cache/anch_vs_011d.rds (the filing-level comparison). The "011d" in that
 ##      filename is the OLD number for legacy/build-rank-candidates.R; the data
@@ -78,7 +78,7 @@
 ## always looks plausible. So this script reports its disagreements with legacy/build-rank-candidates
 ## rather than replacing it, and that comparison is free - no API calls.
 ## ============================================================================
-PILOT <- Sys.getenv("PILOT", "020-locator-pilot")
+PILOT <- Sys.getenv("PILOT", "002-locator-pilot")
 SP  <- paste0(Sys.getenv("SEC_DATA_PATH"), "/", PILOT, "/cache/")
 M   <- readRDS(paste0(SP, "markers4_raw.rds"))
 NUM <- readRDS(paste0(SP, "numlines.rds"))
@@ -263,7 +263,7 @@ build_span <- function(x, ty, S0, lo, hi, req, nv, ttl_any, own, seps, sep_close
       ## LAST RESORT, BALANCE SHEET ONLY. United Continental labels no total on
       ## either page - both end on a bare "$ 37,353" - so there is no line to
       ## find and the statement simply runs to wherever the next one begins.
-      ## legacy/build-rank-candidates has this rule; dropping it from dev/locate-anchored.R is why United produced no
+      ## legacy/build-rank-candidates has this rule; dropping it from dev-locate-anchored.R is why United produced no
       ## balance sheet at all. It was risky in legacy/build-rank-candidates because it applied across
       ## the whole document; here the span is already inside the section, which
       ## is what makes it safe. An unlabelled total is a balance-sheet habit,
@@ -473,12 +473,12 @@ cmp <- merge(old[, c("wrdsfname","kind","start","end","len","complete","titled")
 ov <- with(cmp, pmin(end.old, end.new) - pmax(start.old, start.new) + 1)
 sh <- with(cmp, pmin(len.old, len.new))
 cmp$overlap <- ifelse(is.na(ov), NA_real_, pmax(0, ov) / sh)
-cmp$status <- with(cmp, ifelse(is.na(start.old) & !is.na(start.new), "dev/locate-anchored.R only",
+cmp$status <- with(cmp, ifelse(is.na(start.old) & !is.na(start.new), "dev-locate-anchored.R only",
                         ifelse(!is.na(start.old) & is.na(start.new), "legacy/build-rank-candidates only",
                         ifelse(overlap >= 0.9, "same block",
                         ifelse(overlap > 0,    "same, shifted",
                                                "DIFFERENT BLOCK")))))
-cat("\n=== dev/locate-anchored.R vs legacy/build-rank-candidates, per statement ===\n")
+cat("\n=== dev-locate-anchored.R vs legacy/build-rank-candidates, per statement ===\n")
 print(table(cmp$kind, cmp$status))
 cat("\n=== the disagreements that matter: non-overlapping picks ===\n")
 dd <- cmp[cmp$status == "DIFFERENT BLOCK" & !is.na(cmp$start.old), ]

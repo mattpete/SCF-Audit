@@ -15,7 +15,7 @@
 ## How much of the corpus could be parsed by code instead of by the model?
 ## Row-per-line layout (label + numbers on one line) is deterministically
 ## parseable. Cell-per-line is not. Chars-per-line separates them.
-SP <- paste0(Sys.getenv("SEC_DATA_PATH"), "/020-locator-pilot/cache/")
+SP <- paste0(Sys.getenv("SEC_DATA_PATH"), "/002-locator-pilot/cache/")
 pk <- readRDS(paste0(SP, "pick9.rds"))
 bz <- readRDS(paste0(SP, "bytes.rds"))
 d <- merge(pk[, c("wrdsfname","kind","len","form")],

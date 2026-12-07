@@ -1,6 +1,6 @@
 ## PASS 3b: score chunks on the server, in batches with a fresh connection each time.
 suppressMessages({library(keyring); library(ssh)})
-SP <- paste0(Sys.getenv("SEC_DATA_PATH"), "/020-locator-pilot/cache/")
+SP <- paste0(Sys.getenv("SEC_DATA_PATH"), "/002-locator-pilot/cache/")
 q <- readRDS(paste0(SP, "q_chunks3.rds"))
 q <- q[order(q$wrdsfname), ]
 

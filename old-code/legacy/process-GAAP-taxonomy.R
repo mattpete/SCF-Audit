@@ -11,7 +11,7 @@ library(readxl)
 #define data paths and load functions
 raw_data_path <- Sys.getenv('XBRL_DATA_PATH')
 data_path     <- Sys.getenv('DATA_PATH')
-source("code/000-utilities-functions.R")
+source("old-code/000-utilities-functions.R")
 
 # 2. Load GAAP Taxonomy ----------------------------------------------------------
 taxonomy_raw <- read_excel(glue("{data_path}GAAP_Taxonomy.xlsx"), sheet = "Presentation")

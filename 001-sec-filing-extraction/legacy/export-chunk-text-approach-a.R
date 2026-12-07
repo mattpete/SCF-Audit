@@ -1,5 +1,5 @@
 ## ============================================================================
-## EXPORT CHUNK TEXT  -  SUPERSEDED by 020e (approach A; was 011e)
+## EXPORT CHUNK TEXT  -  SUPERSEDED by 002e (approach A; was 011e)
 ## Pulls the chosen block text off WRDS. Approach A's handoff to extraction.
 ## In : cache/chunks8.rds (legacy/build-rank-candidates)
 ## Out: extract/chunks.jsonl   <- what the model reads
@@ -36,8 +36,8 @@
 suppressMessages({library(DBI); library(RPostgres); library(keyring)
                   library(ssh); library(jsonlite)})
 
-SP  <- paste0(Sys.getenv("SEC_DATA_PATH"), "/020-locator-pilot/cache/")
-OUT <- paste0(Sys.getenv("SEC_DATA_PATH"), "/020-locator-pilot/extract/")
+SP  <- paste0(Sys.getenv("SEC_DATA_PATH"), "/002-locator-pilot/cache/")
+OUT <- paste0(Sys.getenv("SEC_DATA_PATH"), "/002-locator-pilot/extract/")
 dir.create(OUT, recursive = TRUE, showWarnings = FALSE)
 stopifnot(nzchar(Sys.getenv("SEC_DATA_PATH")))
 

@@ -33,7 +33,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
    Two optional vars exist only for staging data, not for running the pipeline:
    `DROPBOX_PATH` and `XBRL_DATA_PATH` are the *old* locations, read by
-   `Code/tools/sync-to-onedrive.R`. Andrew does not need either.
+   `old-code/tools/sync-to-onedrive.R`. Andrew does not need either.
 
 2. `{DATA_PATH}XBRL/XBRL Extracted Data/` holds the SEC **Financial Statement Data Sets** — 86 periods from 2009 Q1 to 2023 M12 (quarterly through 2020 Q3, monthly after), as `{period}_num.parquet`, `{period}_pre.parquet` and `{period}_sub.parquet`, 9.2 GB. The 80 GB of `.tsv` originals and the `*_tag.parquet` files are **not** staged: the pipeline reads only these three parquet patterns. `cal.parquet` also sits there — one orphan quarter of the per-filing calculation linkbase, kept for the nesting fix described under Phase 1 design.
 
@@ -88,23 +88,29 @@ Scope it correctly rather than caveating everything. It affects descriptive *tag
   - `DATA_PATH` — processed data folder (parquet outputs, taxonomy/restatement inputs)
   - `SEC_DATA_PATH` — the filing-text extraction work in `001-sec-filing-extraction/` only (see its README). A separate OneDrive folder, deliberately not under `DATA_PATH`, so the two measurement approaches share no storage. **No trailing slash**, and those scripts must build paths with `paste0`, not `file.path`, which strips it.
   - `SCF_WHO` — `001-sec-filing-extraction/` only. Your name in lower case (`"matt"` / `"andrew"`). Names your progress log and decides which filings are assigned to you, so two people can collect at once without writing the same file.
-  - `DROPBOX_PATH`, `XBRL_DATA_PATH` — optional, and only used by `Code/tools/sync-to-onedrive.R` to find the pre-OneDrive copies. Not needed to run the pipeline.
+  - `DROPBOX_PATH`, `XBRL_DATA_PATH` — optional, and only used by `old-code/tools/sync-to-onedrive.R` to find the pre-OneDrive copies. Not needed to run the pipeline.
   - These are machine-specific (differ between personal/work computers) and never committed.
-- `Code/000-utilities-functions.R` is sourced by downstream scripts via `source("code/000-utilities-functions.R")` — run scripts from the repo root so this relative path resolves.
+- `old-code/000-utilities-functions.R` is sourced by downstream scripts via `source("old-code/000-utilities-functions.R")` — run scripts from the repo root so this relative path resolves.
 - No automated tests exist. Scripts self-validate with ad hoc `filter()`/`View()` checks against known CIKs, left in place at the bottom of each script under headers like `# Validation` or `# SCRATCH`. These are exploratory, not meant to run unattended as part of the pipeline.
 
 ## Architecture
 
-**The two tracks number their scripts differently, so a number tells you which
-track you are in.** `Code/` uses `001a`, `001b`, `002a` — the XBRL pipeline, and
-a bare number of that shape in this file always means `Code/`.
-`001-sec-filing-extraction/` uses `010`, `020`, `030`, `040` — one number per big
-step, with its substeps lettered in run order (renumbered 2026-12-07; before that
-it used `001a`–`001z`, which is what older notes and commits refer to).
+**`old-code/` is retired — kept for safekeeping, not developed, not the approach.**
+It holds the XBRL-tag pipeline the project started with. Nothing in it is being
+worked on, and its script numbers have nothing to do with the live ones. Do not
+reach for it, cite it as the current method, or carry its numbering into anything
+new. Everything below about XBRL extraction, Audit Analytics linking and the
+standards layer describes that retired track and is kept as a record of what was
+measured.
+
+**The live work is `001-sec-filing-extraction/`**, numbered `001` to `004` by big
+step with its substeps lettered in run order (renumbered 2026-12-07; before that
+it used `001a` to `001z`, which is what older notes and commits refer to). All of
+its scripts sit in that one folder.
 
 ### Data pipeline lineage
 
-Scripts are numbered by research goal: `001x` builds the SCF revision dataset from XBRL, `002x` links it to Audit Analytics. Letters run in execution order within a goal. `Code/legacy/` holds superseded approaches, kept for reference and not part of any run.
+Scripts are numbered by research goal: `001x` builds the SCF revision dataset from XBRL, `002x` links it to Audit Analytics. Letters run in execution order within a goal. `old-code/legacy/` holds superseded approaches, kept for reference and not part of any run.
 
 **Live chain — run in this order:**
 
@@ -121,13 +127,13 @@ Only `001a` touches the raw 6.2 GB of SEC files; everything after it reads parqu
 
 All five live scripts are wired together: `002a` reads `001c`'s filing panel (`scf_filing_summary_full.parquet`) plus the two Audit Analytics exports, and `002b` reads that same panel plus `aa_cleaned.parquet` (which `002a` writes), so `002a` must run first. An earlier version of `002a` consumed `xbrl_all_tsv.parquet` from the now-superseded `legacy/extract-all-tags-from-XBRL-tsv.R` and ran AA-anchored; that version is in git history only.
 
-**`Code/legacy/`** (not run; numeric prefixes dropped because the old numbering no longer applies):
+**`old-code/legacy/`** (not run; numeric prefixes dropped because the old numbering no longer applies):
 - `extract-all-tags-from-XBRL-tsv.R` (was `001c`) — the predecessor extractor; generated `xbrl_all_tsv.parquet`, which the superseded AA-anchored `002a` consumed; nothing in the live chain reads it any more.
 - `process-GAAP-taxonomy.R` (was `001d`) — selected SCF tags by filtering `GAAP_Taxonomy.xlsx` presentation roles, covering the standard, deposit-based, insurance-based, securities-based, REIT and direct-method SCF variants. Superseded by `001a`, which reads the SEC `pre` file instead; kept as a fallback.
 
 Removed in the reorganisation and recoverable from git history: the JSON/`companyfacts.zip` lineage (`001-extract-CF-tags-from-XBRL-json.R`), a stale copy of the TSV extractor, and `002 Create FS from XBRL data.R` (early exploration of the raw file structure).
 
-### Staging data onto OneDrive (`Code/tools/sync-to-onedrive.R`)
+### Staging data onto OneDrive (`old-code/tools/sync-to-onedrive.R`)
 
 OneDrive is the single source of truth for data shared between collaborators. This tool copies the files the pipeline actually reads out of their two original homes (`DROPBOX_PATH` for processed data and licensed inputs, `XBRL_DATA_PATH` for the raw SEC files) into one `DATA_PATH` folder, preserving the subfolder layout above. Re-runnable, one-way, and it never deletes anything at the destination.
 
@@ -145,7 +151,7 @@ Staged in tiers — 366 files, 11.65 GB total, verified by size after copying:
 
 Deliberately excluded: the 80 GB of `.tsv` originals (keep them on the external drive as the archive), `*_tag.parquet` (2.4 GB, unread), and the other folders under `D:/XBRL` — `companyfacts.zip`, the per-CIK outputs of deleted scripts, the duckdb files — none of which are referenced anywhere in the repo.
 
-**Provenance:** the extracted parquet files were produced from SEC zip downloads by a script in a different project of Matt's, not in this repo. If the panel ever needs extending past 2023 M12, that download-and-unzip step has to come along too; worth moving into `Code/tools/` at that point so the chain from SEC zip → tsv → parquet → `001a` is documented in one place.
+**Provenance:** the extracted parquet files were produced from SEC zip downloads by a script in a different project of Matt's, not in this repo. If the panel ever needs extending past 2023 M12, that download-and-unzip step has to come along too; worth moving into `old-code/tools/` at that point so the chain from SEC zip → tsv → parquet → `001a` is documented in one place.
 
 A publish-to-Dropbox counterpart was designed but **deliberately not built** — pending whether the external coauthor (Ryan Robinson) needs data access at all. If he does, note that `scf_filing_with_aa` and `aa_cleaned` carry Audit Analytics–derived columns, so licensing needs checking before anything AA-derived goes into a shared folder.
 
@@ -386,13 +392,13 @@ Every pipeline script (`001`, `001b`, `001c`, `legacy/process-GAAP-taxonomy.R`) 
 
 Two licensed exports in `DATA_PATH`, read by `002a`: `restatement-data-031425.xlsx` (21,815 rows) and `adjustment-data-021626.xlsx` (3,892 rows). Both are cleaned the same way — materiality, big-4, fraud, ICMW, SEC-inquiry and cash-flow-failure indicators derived from the raw fields — then deduplicated on `(cik, file_date)` with a formal restatement outranking an adjustment, and combined into 17,703 events (`aa_cleaned.parquet`). AA's own label for the phenomenon this project studies is the string `"Cash flow statement (SFAS 95) classification errors"` inside the pipe-delimited failures field; `cfr`/`aa_flagged_cash_flow` is derived from it. 1,772 of the cleaned events carry it. See the Audit Analytics link section for the join itself.
 
-### `Code/000-utilities-functions.R`
+### `old-code/000-utilities-functions.R`
 
 A general-purpose R helper library sourced by other scripts, not specific to any one pipeline stage: variable transforms (`winsorize_x`, `truncate_x`, `standardize_x`), Fama-French 12/49 industry classification from SIC codes (`assign_FF12`, `assign_FF49`), logistic regression holdout/performance helpers built for `rsample`/`broom` workflows, LaTeX/`modelsummary` formatting helpers, and an event-study trading-day window function (`trading_day_window`). Also sets global R options (no scientific notation, `America/New_York` timezone for date handling).
 
 ## Second track: statement extraction from filing text (`001-sec-filing-extraction/`)
 
-Started Nov 2026, parallel to everything above and **not** part of the `Code/001`/`Code/002`
+Started Nov 2026, parallel to everything above and **not** part of the `old-code/001`/`old-code/002`
 chain. Instead of reading XBRL tags, it pulls the cleaned text of a filing off WRDS
 Cloud, locates the printed statement, and reads the line items out of that block
 as structured rows. Matt's reason: the XBRL data is too messy for this.
@@ -406,12 +412,12 @@ the gap recorded as limitation 4 above.
 measurement, covering 2002-2025 on its own.** It is not stitched onto the XBRL
 panel at 2009 — that would put a measurement break in the middle of the panel.
 Two methods agreeing is far stronger evidence than either alone, and it is the
-obvious way to settle validation item 1. Reusing `Code/001a`'s comparison *code* is
+obvious way to settle validation item 1. Reusing `old-code/001a`'s comparison *code* is
 fine and intended; merging the *data* is not.
 
 | | |
 |---|---|
-| Code | `001-sec-filing-extraction/` (at the repo root, not under `Code/`) |
+| old-code | `001-sec-filing-extraction/` (at the repo root, not under `old-code/`) |
 | Data | `SEC_DATA_PATH` — its own OneDrive folder, deliberately separate from `DATA_PATH` |
 | Source | WRDS Cloud filing text. **No EDGAR scraping** — settled, do not revisit |
 | Extra env var | `SCF_WHO` ("matt" / "andrew") — names your progress log and decides which filings are assigned to you |
@@ -421,16 +427,16 @@ scripts **from the repo root** so `.Renviron` loads.
 
 | step | scripts | state |
 |---|---|---|
-| **010** build the filing list | `010a-build-filing-inventory.R`, `010b-build-entity-screen.R` | **built and run.** 913,756 rows, 780,364 filings to fetch, 24,065 filers |
-| **020** pull the statement text | `020a`–`020c` scan, `020d` locate, `020e` export, `020f` run one wave, `020g` run waves until done | **built and run to completion.** 753,484 collected, 26,880 with no usable text. Locating hits 96.6% on a fresh holdout |
-| **030** transcribe | `030a-claim-extract-batch.R`, `030b-file-extract-batch.R` (which calls `000-frame-builder.R`) | **built.** 953 statements transcribed of 481,814 located — done in harness, batch by batch |
-| **040** check and requeue | `040a-footing-status.R`, `040b-entity-check.R`, `040c-stage-rescan.R` | **built and run.** 64 filings sit in the arithmetic rescan queue |
-| step 5, find revisions | none yet | mostly `Code/001a` already — map step 030's output onto its `scf_lines_parts/` shape |
+| **001** build the filing list | `001a-build-filing-inventory.R`, `001b-build-entity-screen.R` | **built and run.** 913,756 rows, 780,364 filings to fetch, 24,065 filers |
+| **002** pull the statement text | `002a`–`002c` scan, `002d` locate, `002e` export, `002f` run one wave, `002g` run waves until done | **built and run to completion.** 753,484 collected, 26,880 with no usable text. Locating hits 96.6% on a fresh holdout |
+| **003** transcribe | `003a-claim-extract-batch.R`, `003b-file-extract-batch.R` (which calls `000-frame-builder.R`) | **built.** 953 statements transcribed of 481,814 located — done in harness, batch by batch |
+| **004** check and requeue | `004a-footing-status.R`, `004b-entity-check.R`, `004c-stage-rescan.R` | **built and run.** 64 filings sit in the arithmetic rescan queue |
+| step 5, find revisions | none yet | mostly `old-code/001a` already — map step 003's output onto its `scf_lines_parts/` shape |
 
-`020a`–`020c` each have a `-grid` twin that runs the same scan as a 100-slice SGE
-array job on the WRDS grid; `020f` picks between them. `000-frame-builder.R` and
+`002a`–`002c` each have a `-grid` twin that runs the same scan as a 100-slice SGE
+array job on the WRDS grid; `002f` picks between them. `000-frame-builder.R` and
 `000-inventory-helpers.R` are libraries — sourced, or called as a subprocess,
-never run by hand. `dev/` holds what is not in the chain: the superseded anchored
+never run by hand. The `dev-` scripts are not in the chain: the superseded anchored
 locator, the holdout draw, the review export, the grid/ssh equivalence check.
 
 **Extraction is done IN HARNESS, in batches — not through the paid Batch API.**
@@ -438,8 +444,8 @@ Matt's decision 2026-11-19. Do not propose the API route or quote its cost
 unless asked.
 
 **Two people work this at once, so nobody writes a shared file.** The inventory
-is a cached join, rebuilt by re-running `010a`; progress lives in append-only
-per-person logs at `010a-filing-inventory/logs/progress_{SCF_WHO}.csv`. Filings are assigned
+is a cached join, rebuilt by re-running `001a`; progress lives in append-only
+per-person logs at `001a-filing-inventory/logs/progress_{SCF_WHO}.csv`. Filings are assigned
 by CIK, so a firm is never split and assignment does not reshuffle as the
 inventory grows. Claim work with `inv_todo()`, record it with `inv_log()`.
 
@@ -610,7 +616,7 @@ The gradient by relative size is itself a sanity check, since larger revisions a
 
 ## WORKING RESULTS: the Big R disclosure decision (NOT YET VERIFIED)
 
-**Status: exploratory.** Nothing here has been validated against filings; treat every number as provisional. The scripts live in **`Code/exploratory/`**, which is NOT part of the pipeline chain and is run by hand:
+**Status: exploratory.** Nothing here has been validated against filings; treat every number as provisional. The scripts live in **`old-code/exploratory/`**, which is NOT part of the pipeline chain and is run by hand:
 
 | script | what it does |
 |---|---|
@@ -839,7 +845,7 @@ Work here is sequenced in two dependent phases — do not skip ahead to phase 2 
 ## Working with this repo
 
 - Data files (parquet, `.tsv`, `.xlsx` inputs) are never committed — they live under the paths in `.Renviron`, outside the repo. Don't assume they're readable from a fresh checkout without that env file.
-- **`001a-extract-scf-lines-and-changes.R` is where detection logic lives.** Make changes to the original/comparative/amendment comparison there. `Code/legacy/` is reference only and should not be edited without asking; the JSON lineage and the early full-financial-statement exploration were deleted in the Oct 2026 reorganisation and exist in git history.
+- **`001a-extract-scf-lines-and-changes.R` is where detection logic lives.** Make changes to the original/comparative/amendment comparison there. `old-code/legacy/` is reference only and should not be edited without asking; the JSON lineage and the early full-financial-statement exploration were deleted in the Oct 2026 reorganisation and exist in git history.
 - **Outputs are large and live in Dropbox.** `scf_lines_parts/` alone is 451 MB across 85 files and will sync to every collaborator despite being rebuildable from the raw SEC files in ~33 min. Consider pointing `lines_dir` at local disk. Note also that arrow memory-maps parquet on read, so leaving an output open in RStudio blocks the next run's write on Windows.
 - Every non-obvious rule in `001a` was derived from a specific filing that broke a simpler rule, and the counter-example is cited in the comment beside it. Before "simplifying" any of them — the conditional income-block collapse, the per-line sign resolution, the `cf_periods` restriction — check the cited case, because the obvious simplification is usually what was tried first and found wrong.
 - **Tooling gotcha:** writing an R script via a Bash heredoc in this environment collapses `\\1` to `\1`, so regex backreferences in a replacement string silently become control characters `\x01`/`\x02` — which corrupts output in ways that look like data problems (words losing their first and last letters) rather than a quoting bug. Either use the Write tool for scripts containing backreferences, or avoid them: zero-width lookarounds with a plain replacement work, e.g. `gsub("(?<=[a-z0-9])(?=[A-Z])", " ", x, perl = TRUE)` to split CamelCase.

@@ -1,11 +1,11 @@
 ## ============================================================================
-## 000-frame-builder  JSON -> TIDY FRAME       a library, run by 030b as a
+## 000-frame-builder  JSON -> TIDY FRAME       a library, run by 003b as a
 ##                                             subprocess, not by hand
 ## Turns one jsonl of transcriptions into the analysis frame: one row per
 ## filing x statement x line x period, with the amount in ACTUAL DOLLARS.
 ##
 ## In : TIDY_IN   a jsonl, one JSON object per statement - the transcription
-##                plus the filing metadata. 030b assembles it from a batch.
+##                plus the filing metadata. 003b assembles it from a batch.
 ## Out: TIDY_OUT/scf_text_lines.parquet   the frame
 ##      TIDY_OUT/scf_text_foot.parquet    the footing check, one row per
 ##                                        filing x statement x period
@@ -29,10 +29,10 @@ suppressMessages({library(jsonlite); library(dplyr); library(tidyr)
 ## Point TIDY_IN / TIDY_OUT at a scratch copy to dry-run the frame on a handful
 ## of extractions without writing into the real output folder.
 SP  <- Sys.getenv("TIDY_OUT",
-         paste0(Sys.getenv("SEC_DATA_PATH"), "/020-locator-pilot/extract/"))
+         paste0(Sys.getenv("SEC_DATA_PATH"), "/002-locator-pilot/extract/"))
 stopifnot(nzchar(Sys.getenv("SEC_DATA_PATH")))
 IN  <- Sys.getenv("TIDY_IN", paste0(SP, "extracted.jsonl"))
-if (!file.exists(IN)) stop("no ", IN, " - 030b-file-extract-batch.R writes it")
+if (!file.exists(IN)) stop("no ", IN, " - 003b-file-extract-batch.R writes it")
 cat("reading", IN, "\n")
 
 ## ---- scale words to multipliers -------------------------------------------
@@ -261,7 +261,7 @@ sec_tol <- function(k) max(FOOT_TOL, ceiling(sqrt(max(k, 1))))
 ## adjustments", "Net change in operating assets and liabilities", or a
 ## continuing-operations subtotal - and the lines above it are its components,
 ## not the section's. Summing every line then double counts them. The same
-## trap on the XBRL side (Code/001a's income build-up) is handled the same
+## trap on the XBRL side (old-code/001a's income build-up) is handled the same
 ## way: try the plain sum first, and only collapse to the inner total if the
 ## plain sum does not close.
 INNER_TOT <- paste0("^total ",
@@ -501,7 +501,7 @@ resolve_unplaced <- function(d, stmt) {
   ord <- unique(w$line_order)
   lab <- tolower(trimws(w$line_label[match(ord, w$line_order)]))
   ## section boundaries: a subtotal closes its own section, so each line takes
-  ## the first subtotal at or after it. Same rule as 010a uses on the XBRL side.
+  ## the first subtotal at or after it. Same rule as 001a uses on the XBRL side.
   sub <- rep(NA_character_, length(ord))
   for (k in names(SB)) sub[grepl(SB[[k]], lab)] <- k
   sec <- rep(NA_character_, length(ord))
@@ -812,7 +812,7 @@ section_detail <- function(lab, ord, val) {
     sub[hit] <- k
   }
   ## a subtotal closes its own section, so each line takes the first subtotal
-  ## at or after it. Same rule as resolve_unplaced() above and as Code/001a.
+  ## at or after it. Same rule as resolve_unplaced() above and as old-code/001a.
   sec <- rep(NA_character_, n); nxt <- NA_character_
   for (i in rev(seq_len(n))) { if (!is.na(sub[i])) nxt <- sub[i]; sec[i] <- nxt }
   ## lines that move cash but are never a component of a section
@@ -856,7 +856,7 @@ section_detail <- function(lab, ord, val) {
     ## of a block are not printed at all - a continuing/discontinued split, or
     ## a statement that prints only "Total adjustments" - the inner totals ARE
     ## the terms. Tried second, so a section that closes plainly is never
-    ## re-read this way. Same order as Code/001a's income build-up collapse:
+    ## re-read this way. Same order as old-code/001a's income build-up collapse:
     ## plain first, collapsed only if plain does not close.
     it <- si[inner[si]]
     d_coll <- NA_real_

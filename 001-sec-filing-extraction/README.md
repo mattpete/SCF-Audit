@@ -46,38 +46,39 @@ order inside it.
 
 | step | what it does | scripts | state |
 |---|---|---|---|
-| **010** | build the filing list: every filing we could want, with the screens as columns | `010a-build-filing-inventory.R`, `010b-build-entity-screen.R` | **built and run.** 913,756 rows, 780,364 filings to fetch |
-| **020** | pull the statement text off WRDS for the uncollected part of the list | `020a`–`020c` scan, `020d` locates, `020e` exports, driven by `020f`/`020g` | **built and run to completion, 2026-11-23.** 753,484 of 780,368 collected (96.6%); 26,880 hold no printed statement; 4 left, all filed since the list was last built |
-| **030** | turn that text into JSON line items — **in harness, not an API** — and file them as parquet | `030a-claim-extract-batch.R`, `030b-file-extract-batch.R`, which calls `000-frame-builder.R` | **built.** 953 statements transcribed of 481,814 located |
-| **040** | check each statement's own arithmetic and requeue what failed | `040a-footing-status.R`, `040b-entity-check.R`, `040c-stage-rescan.R` | **built and run.** 64 filings in the arithmetic rescan queue |
+| **001** | build the filing list: every filing we could want, with the screens as columns | `001a-build-filing-inventory.R`, `001b-build-entity-screen.R` | **built and run.** 913,756 rows, 780,364 filings to fetch |
+| **002** | pull the statement text off WRDS for the uncollected part of the list | `002a`–`002c` scan, `002d` locates, `002e` exports, driven by `002f`/`002g` | **built and run to completion, 2026-11-23.** 753,484 of 780,368 collected (96.6%); 26,880 hold no printed statement; 4 left, all filed since the list was last built |
+| **003** | turn that text into JSON line items — **in harness, not an API** — and file them as parquet | `003a-claim-extract-batch.R`, `003b-file-extract-batch.R`, which calls `000-frame-builder.R` | **built.** 953 statements transcribed of 481,814 located |
+| **004** | check each statement's own arithmetic and requeue what failed | `004a-footing-status.R`, `004b-entity-check.R`, `004c-stage-rescan.R` | **built and run.** 64 filings in the arithmetic rescan queue |
 | step 5 | compare filings to find revised line items | none yet — **but see below** | not started |
 
-`020a`–`020c` each have a `-grid` twin: the same scan as a 100-slice SGE array
-job on the WRDS grid, with `020f` choosing between them. The `000-` scripts are
+`002a`–`002c` each have a `-grid` twin: the same scan as a 100-slice SGE array
+job on the WRDS grid, with `002f` choosing between them. The `000-` scripts are
 libraries — sourced, or called as a subprocess — and are never run by hand.
-`dev/` holds what is not part of a run: the superseded anchored locator, the
+The `dev-` scripts are not part of a run: the superseded anchored locator, the
 holdout draw, the text export for reading by hand, and the grid-versus-SSH check.
 
-**Renumbered 2026-12-07 into the four steps above.** Everything used to be
+**Renumbered 2026-12-07 into the four steps above.** The number is now the step
+and the letter is the order inside it. Everything used to be
 `001a`–`001z`: one number for the whole folder and twenty-odd letters after it,
-which told you nothing about where a script sat or what you could re-run without
+which told you nothing about where a script sat, or what you could re-run without
 re-running the rest. The map, for anyone reading an older note or commit message:
 
 | was | is now | | was | is now |
 |---|---|---|---|---|
-| `001a` | `010a` | | `001k` | `030a` |
-| `001b` | `010b` | | `001l` | `030b` |
-| `001c` | `020a` | | `001m` | `000-frame-builder.R` |
-| `001d` | `020b` | | `001n` | `040a` |
-| `001e` | `020c` | | `001o` | `040b` |
-| `001f` | `dev/locate-anchored.R` | | `001p` | `040c` |
-| `001g` | `020d` | | `001x` | `dev/draw-holdout-sample.R` |
-| `001h` | `020e` | | `001y` | `dev/export-for-review.pl` |
-| `001i` | `020f` | | `001z` | `dev/verify-grid-matches-ssh.R` |
-| `001j` | `020g` | | | |
+| `001a` | `001a` (unchanged) | | `001k` | `003a` |
+| `001b` | `001b` (unchanged) | | `001l` | `003b` |
+| `001c` | `002a` | | `001m` | `000-frame-builder.R` |
+| `001d` | `002b` | | `001n` | `004a` |
+| `001e` | `002c` | | `001o` | `004b` |
+| `001f` | `dev-locate-anchored.R` | | `001p` | `004c` |
+| `001g` | `002d` | | `001x` | `dev-draw-holdout-sample.R` |
+| `001h` | `002e` | | `001y` | `dev-export-for-review.pl` |
+| `001i` | `002f` | | `001z` | `dev-verify-grid-matches-ssh.R` |
+| `001j` | `002g` | | | |
 
 The `-grid` twins moved with their non-grid partners, so `001c-grid` is now
-`020a-grid`, `001d-grid` is `020b-grid` and `001e-grid` is `020c-grid`.
+`002a-grid`, `001d-grid` is `002b-grid` and `001e-grid` is `002c-grid`.
 
 An earlier renumber on 2026-12-04 put the letters into execution order within
 `001`; this one replaces that scheme entirely, so a note citing `001k` is from
@@ -134,7 +135,7 @@ and `13,655,679 + 2,994,594 - 11,509,695 = 5,140,578` exactly. Summing "Total
 adjustments" alongside the lines it totals puts the section out by its own
 adjustments twice. So the plain reading excludes inner totals, and the inner
 totals are used as the terms only as a fallback, where a block's components are
-not printed at all — the same plain-first-then-collapse order as `Code/001a`'s
+not printed at all — the same plain-first-then-collapse order as `old-code/001a`'s
 income build-up.
 
 **The 278 remaining failures have NOT been read and are probably not 278 real
@@ -151,7 +152,7 @@ failing company-periods were off by $10 or less on statements printed in dollars
 (Acme United and Akorn, off by exactly $2). `NET_TOL` is now 3. The big misses
 run 2–5× the size of the whole statement, so widening cannot hide one.
 
-**Step 5 is mostly already written, in the other track.** `Code/001a-extract-scf-lines-and-changes.R`
+**Step 5 is mostly already written, in the other track.** `old-code/001a-extract-scf-lines-and-changes.R`
 holds the original-vs-last-comparative anchoring, the per-line sign resolution,
 the section assignment and the reconciliation gate, and every one of those
 rules exists because a specific filing broke the simpler version. If step 4's
@@ -197,10 +198,10 @@ silent conflict copy** — `filing_inventory-DESKTOP-ABC.parquet` — with no er
 and one person's afternoon gone. So:
 
 - **Nobody writes the inventory.** It is a cached join, rebuilt by re-running
-  `010a`.
+  `001a`.
 - Progress lives in **append-only per-person logs**,
-  `010a-filing-inventory/logs/progress_{SCF_WHO}.csv`. You write only your own file.
-- `010a` reads every log it finds and derives `collected` / `extracted` from
+  `001a-filing-inventory/logs/progress_{SCF_WHO}.csv`. You write only your own file.
+- `001a` reads every log it finds and derives `collected` / `extracted` from
   them. Delete the inventory and rebuild: the logs restore exactly where
   everyone was.
 - **Filings are assigned by CIK**, not by row, so (a) a firm is never split
@@ -219,7 +220,7 @@ chunks, not estimated):
 | what ships | lines per filing | per filing | 780,364 filings |
 |---|---|---|---|
 | best block per statement | 679 | 25.6 KB | **18.6 GB** |
-| every candidate block | 1,020 | 38.4 KB | 27.9 GB |
+| every candidate block | 1,002 | 38.4 KB | 27.9 GB |
 
 gzip is a measured 32.5% on these files, so **~6 GB stored compressed**.
 
@@ -230,7 +231,7 @@ text in a column in parquet, partitioned by year — about 31,000 filings and
 260 MB per year, 25 files.
 
 Keep a **working folder of loose `.txt`** for the batch you are about to hand
-to a model, though. That is what `dev-holdout-sample/extract/020-statement-text/` is, and
+to a model, though. That is what `dev-holdout-sample/extract/002-statement-text/` is, and
 it is how the step-3 extraction is actually done.
 
 Disk is not the constraint. Those same 679 lines per filing are the tokens
@@ -285,7 +286,7 @@ relabelling, splits and merges. Harder than the extraction.
 
 **Moved to OneDrive 2026-11-15**, into its own folder with its own environment
 variable, so this work shares no storage and no path setting with the XBRL
-pipeline in `Code/`. The Dropbox originals were copied, not deleted.
+pipeline in `old-code/`. The Dropbox originals were copied, not deleted.
 
 **Every folder is named for the script that writes it** (renamed 4 December
 2026, renumbered 7 December with the scripts; before that the names were
@@ -293,30 +294,30 @@ descriptive but gave no clue which step owned them, and four were date-stamped).
 
 ```
 {SEC_DATA_PATH}/
-    010a-filing-inventory/      filing_inventory.parquet + logs/progress_{who}.csv
-    010b-entity-screen/         entity_screen.parquet
-    020-locator-pilot/          the 500-filing locator development set
+    001a-filing-inventory/      filing_inventory.parquet + logs/progress_{who}.csv
+    001b-entity-screen/         entity_screen.parquet
+    002-locator-pilot/          the 500-filing locator development set
         cache/                  49 .rds -- dev_d.rds and loc_d.rds are IRREPLACEABLE, see the sample note below
         extract/                candidates.jsonl, candtext.rds
         REVIEW/                 the hand-scored locator audits
         _archive-pre-2026-11-16/
-    020-statement-text/         3 GB, the collected filing text, partitioned by year
-    020-collection-waves/       per-wave line ranges + run-log.csv
-    030a-extract-batches/{batch}/
+    002-statement-text/         3 GB, the collected filing text, partitioned by year
+    002-collection-waves/       per-wave line ranges + run-log.csv
+    003a-extract-batches/{batch}/
         src/c###.txt            the statement text handed to the model
         res/c###.json           what the model wrote
         manifest.csv            idx -> filing
         scf_text_lines.csv      the batch's line items, readable
-    030b-line-items/            the line-item dataset, parquet by year
-    030b-footing-checks/        one row per filing x statement x period column
-    040-extract-status/         footing_status.csv, scan_queue.csv, entity_flags.csv,
+    003b-line-items/            the line-item dataset, parquet by year
+    003b-footing-checks/        one row per filing x statement x period column
+    004-extract-status/         footing_status.csv, scan_queue.csv, entity_flags.csv,
                                 rescan_worklist.csv
     dev-holdout-sample/         the fresh-filings holdout
     _validation-walmart/        the 50-block worked example plus manifest.csv
     _archive/                   superseded November test runs; nothing reads it
 ```
 
-`020-locator-pilot/` is shared by scripts `020a` through `020e` (and by
+`002-locator-pilot/` is shared by scripts `002a` through `002e` (and by
 everything in `diagnostics/`), which is why it is named for a range rather than
 one script. `PILOT` overrides it, which is how `dev-holdout-sample` is run
 through the same code.
@@ -331,7 +332,7 @@ SEC_DATA_PATH = "C:/Users/<you>/OneDrive - The University of Alabama/SCF Audit/S
 Scripts here resolve it as:
 
 ```r
-SP <- paste0(Sys.getenv("SEC_DATA_PATH"), "/020-locator-pilot/cache/")
+SP <- paste0(Sys.getenv("SEC_DATA_PATH"), "/002-locator-pilot/cache/")
 ```
 
 **Use `paste0`, not `file.path`.** `file.path()` strips a trailing slash --
@@ -419,10 +420,10 @@ Population from 2002 onward: **192,510 10-Ks and 532,242 10-Qs** (724,752).
 
 ---
 
-## Step 010: the filing list (`010a-build-filing-inventory.R`)
+## Step 001: the filing list (`001a-build-filing-inventory.R`)
 
 One row per **(accession, registrant CIK)** for every annual and quarterly
-report since 2002, written to `{SEC_DATA_PATH}/010a-filing-inventory/filing_inventory.parquet`.
+report since 2002, written to `{SEC_DATA_PATH}/001a-filing-inventory/filing_inventory.parquet`.
 Built from two WRDS tables: `wrdssec.wrds_forms` (the filing index) and
 `wrdssec.wrds_forms_reg`, which is one row per registrant per filing and the
 only place the SEC-assigned SIC appears.
@@ -502,7 +503,7 @@ filename collapses nothing — measured, zero rows. Therefore:
 
 **Open problem, not solved:** a co-filed submission contains the statements of
 *both* registrants, so one chunk can hold two income statements. That is the
-International Bancshares / United Airlines case already recorded in `dev/locate-anchored.R`.
+International Bancshares / United Airlines case already recorded in `dev-locate-anchored.R`.
 `n_registrant_rows > 1` is the flag for it.
 
 ### Verified
@@ -809,7 +810,7 @@ re-aggregates, so the total never appears in the filing.
 
 Four rounds of ten located blocks, drawn at random across all three statements,
 printed exactly as the model would receive them and read one by one. Files are
-in `{SEC_DATA_PATH}/020-locator-pilot/REVIEW/locator-audit-2026-11-17/`, each with
+in `{SEC_DATA_PATH}/002-locator-pilot/REVIEW/locator-audit-2026-11-17/`, each with
 a scoring sheet. Verdicts: **GOOD** (the whole statement), **EXTRA** (the
 statement plus material dragged in with it), **CUT** (right statement, clipped),
 **WRONG** (not that statement at all). Only WRONG means coverage is overstated.
@@ -889,14 +890,14 @@ failures, and the Compustat screen removes them.
 
 ---
 
-## Approach C: cut the statements apart at their page headers (`020c` + `dev/locate-anchored.R`)
+## Approach C: cut the statements apart at their page headers (`002c` + `dev-locate-anchored.R`)
 
 Three locators now exist for the same job and all three are live. **A** is
 `legacy/build-rank-candidates`: search the whole filing once per statement, require that statement's
-full structure, use adjacency as a tiebreak. **B** is `dev/locate-anchored.R`:
+full structure, use adjacency as a tiebreak. **B** is `dev-locate-anchored.R`:
 find the cash flow statement under strict rules, then bracket a section around
 it and look for the other two inside with the requirements relaxed. **C** is
-`dev/locate-anchored.R`, below, and it is the one that works best.
+`dev-locate-anchored.R`, below, and it is the one that works best.
 
 **The page-header invariant.** Every statement page prints the same six things
 within about twenty lines: a page number, the company name, the statement
@@ -915,13 +916,13 @@ six numeric lines below it is rejected.
 ### Four fixes from four filings, 2026-11-18
 
 Every one came from a single filing that broke the obvious version. The case is
-named in the comment beside each rule in `dev/locate-anchored.R`; do not simplify without
+named in the comment beside each rule in `dev-locate-anchored.R`; do not simplify without
 reading it.
 
 | fix | the filing that exposed it |
 |---|---|
-| the crowding test counted **grep rows, not distinct titles** — and 020c greps joined line pairs, so one title counts twice. Any second title within the window then rejected both | **D.R. Horton** Q3 2006. A textbook balance sheet header at line 191, killed by an exhibit-index line, "Statement of Computation of Ratio of Earnings to Fixed Charges", sitting exactly 20 lines above it |
-| run selection preferred the run **nearest** the anchor. Some run is always nearest, and nothing checked the anchor was in it | **CIK 72207** 2007. 020b's anchor landed at 2861–2919, the statements are at 166–781, and a junk run was a thousand lines closer. The right run won only because the junk run was below `RUN_MIN` |
+| the crowding test counted **grep rows, not distinct titles** — and 002c greps joined line pairs, so one title counts twice. Any second title within the window then rejected both | **D.R. Horton** Q3 2006. A textbook balance sheet header at line 191, killed by an exhibit-index line, "Statement of Computation of Ratio of Earnings to Fixed Charges", sitting exactly 20 lines above it |
+| run selection preferred the run **nearest** the anchor. Some run is always nearest, and nothing checked the anchor was in it | **CIK 72207** 2007. 002b's anchor landed at 2861–2919, the statements are at 166–781, and a junk run was a thousand lines closer. The right run won only because the junk run was below `RUN_MIN` |
 | `Income Statements` — the noun first, no "of" anywhere | **DuPont** Q2 2004 |
 | `Cashflows` as one word | **Norwood Financial** Q3 2002. The most alarming of the four: the cash flow statement, invisible for want of a space |
 
@@ -1022,7 +1023,7 @@ the locator returned something for. A filing that came back empty is a miss.
 
 **The holdout is the number to trust.** Every fix above was derived from a
 filing inside the original 500, and six of the eleven cases sit in the half
-that was meant to be held out, so that sample's figure is fitted. `020f` draws
+that was meant to be held out, so that sample's figure is fitted. `002f` draws
 a fresh 500 excluding the original one; see "Running a second sample" below.
 
 **Coverage is no longer the thing header work moves.** It has come back exactly
@@ -1041,26 +1042,26 @@ errors before (3 of 10 wrong under B). No extraction has ever run.
 
 ### Running a second sample without destroying the first
 
-`010b`, `020a`, `020b`, `020c` and `dev/locate-anchored.R` all take **`PILOT`**, an environment
+`001b`, `002a`, `002b`, `002c` and `dev-locate-anchored.R` all take **`PILOT`**, an environment
 variable naming the cache directory under `SEC_DATA_PATH`; it defaults to
-`020-locator-pilot`. Without it a second run overwrites `dev_d.rds` and
+`002-locator-pilot`. Without it a second run overwrites `dev_d.rds` and
 `loc_d.rds`, which are the only record of which filings every number in this
 file refers to and cannot be regenerated.
 
 ```sh
-Rscript dev/draw-holdout-sample.R                 # writes dev-holdout-sample/
+Rscript dev-draw-holdout-sample.R                 # writes dev-holdout-sample/
 export PILOT=dev-holdout-sample
-Rscript 020a-scan-statement-markers.R              # remote, ~25 min
-Rscript 020b-map-numeric-lines.R                   # remote
-Rscript dev/locate-anchored.R                     # the cash flow anchors
-Rscript 020c-scan-page-headers.R                   # remote, ~26 min
-Rscript 020d-locate-by-page-headers.R
+Rscript 002a-scan-statement-markers.R              # remote, ~25 min
+Rscript 002b-map-numeric-lines.R                   # remote
+Rscript dev-locate-anchored.R                     # the cash flow anchors
+Rscript 002c-scan-page-headers.R                   # remote, ~26 min
+Rscript 002d-locate-by-page-headers.R
 ```
 
-`020b` skips its comparison with `legacy/build-rank-candidates` when there is no `pick9.rds`, so a
+`002b` skips its comparison with `legacy/build-rank-candidates` when there is no `pick9.rds`, so a
 fresh sample does not need `legacy/build-rank-candidates` run first.
 
-**`020c` scans the whole sample, not `020b`'s picks.** It used to read
+**`002c` scans the whole sample, not `002b`'s picks.** It used to read
 `pick_anch.rds`, which meant C only ever saw filings where B had already found
 a cash flow statement — 22 of the holdout's 500 were never scanned at all and
 could not be located by any means. C does not need B any more: window placement
@@ -1071,9 +1072,9 @@ uses title spans and run selection falls back to counting distinct kinds.
 ## Known remaining defects
 
 - ~~**Two files are called `011f`.**~~ **FIXED 2026-11-19** by the renumbering:
-  the review exporter is now `dev/export-for-review.pl` (validation, so it
-  sorts last) and approach B is `dev/locate-anchored.R`. Working notes written
-  before that date use the old `010`/`011`/`012` numbers; the mapping is in
+  the review exporter is now `dev-export-for-review.pl` (validation, so it
+  sorts last) and approach B is `dev-locate-anchored.R`. Working notes written
+  before that date use the old `001`/`011`/`012` numbers; the mapping is in
   *Scripts in this folder*.
 
 - Income statement is still weakest on every measure: located for 82.8% of
@@ -1194,7 +1195,7 @@ must go. That is exactly the wrong division of labour: it is arithmetic on
 numbers that may have been misread, performed where we cannot check it.
 
 So the contract, added 2026-11-17: the model **fills from the left, pads with
-null, and sets `u` true** on that row. Placement happens in `020e` by footing,
+null, and sets `u` true** on that row. Placement happens in `002e` by footing,
 against the printed subtotal, and only where **exactly one** arrangement foots
 every column. A tie leaves the row flagged, because a guess that cannot be
 checked is worse than a flag that can.
@@ -1320,7 +1321,7 @@ contain restatement language.
 ## Keeping this updatable: the ledger
 
 **SUPERSEDED, 2026-11-19.** The inventory plus per-person append-only logs
-(`010a` / `000`) does this job, in parquet and CSV that everything else already
+(`001a` / `000`) does this job, in parquet and CSV that everything else already
 reads, so the separate SQLite ledger below was not built. Two parts of the
 design below still apply and were carried over: status must be recorded per
 filing before extraction scales, not retro-fitted, and a row needs to record
@@ -1374,7 +1375,7 @@ CREATE TABLE filings (            -- one row per filing
   fdate       TEXT, rdate TEXT,   -- filed date, period end
   fy          INTEGER, fq INTEGER,
   scan_status TEXT,               -- pending | scanned | failed
-  scan_ver    TEXT,               -- rules version of 010b
+  scan_ver    TEXT,               -- rules version of 001b
   scanned_at  TEXT
 );
 
@@ -1383,7 +1384,7 @@ CREATE TABLE statements (         -- one row per filing x statement
   start       INTEGER, end INTEGER, len INTEGER,
   titled      INTEGER, nreq INTEGER, dens REAL,
   locate_status TEXT,             -- pending | located | not_found | ambiguous
-  locate_ver  TEXT,               -- rules version of 020a
+  locate_ver  TEXT,               -- rules version of 002a
   text_sha    TEXT,               -- hash of the pulled text
   ext_status  TEXT,               -- pending | submitted | succeeded | failed | stale
   prompt_ver  TEXT,               -- hash of system-prompt.txt + output-schema.json
@@ -1420,8 +1421,8 @@ resumable. Interrupt any step and re-run it; it picks up where it stopped.
 1. INSERT new filings:  wrds_forms rows with form in (10-K,10-Q,...)
                         and fdate > the ledger's max, not already present
                         -> scan_status = 'pending'
-2. 010b marker scan     WHERE scan_status = 'pending'
-3. 020a selection       -> statements rows, locate_status located / not_found
+2. 001b marker scan     WHERE scan_status = 'pending'
+3. 002a selection       -> statements rows, locate_status located / not_found
 4. legacy/export-chunk-text-approach-a export text     WHERE locate_status='located' AND ext_status='pending'
                            -> also sets text_sha
 5. legacy/extract-statements submit          same filter; writes batch_id, ext_status='submitted'
@@ -1469,42 +1470,42 @@ cheapest available measure of extraction error.
 
 **One step, lettered in run order.** This folder is step `001` of the project —
 the first major stage — and the letters say what to run and when. Renumbered
-2026-11-19 from the old `010`/`011`/`012` scheme, which had grown two files
+2026-11-19 from the old `001`/`011`/`012` scheme, which had grown two files
 called `011f` and gave letters to superseded approaches.
 
-`000-` is sourced, not run in sequence, matching `Code/000-utilities-functions.R`
+`000-` is sourced, not run in sequence, matching `old-code/000-utilities-functions.R`
 in the parent repo. Superseded approaches live in `legacy/` with their numbers
-dropped, again matching `Code/legacy/`. Anything that is not part of the chain
+dropped, again matching `old-code/legacy/`. Anything that is not part of the chain
 has no number and lives in `diagnostics/`.
 
-A bare `dev/draw-holdout-sample.R` in this file always means a script **in this folder**. The XBRL
-pipeline in `Code/` also numbers its scripts `010a`, `010b`, `020a`, so
-references to that track are always written with the `Code/` prefix.
+A bare `dev-draw-holdout-sample.R` in this file always means a script **in this folder**. The XBRL
+pipeline in `old-code/` also numbers its scripts `001a`, `001b`, `002a`, so
+references to that track are always written with the `old-code/` prefix.
 
 **Run every one of these from the repo root**, so `.Renviron` loads.
 
 | script | runs | does |
 |---|---|---|
 | `000-inventory-helpers.R` | sourced | `inv()`, `inv_todo()`, `inv_log()`, `inv_progress()` — claim a batch and record it without two people writing the same file |
-| `010a-build-filing-inventory.R` | on demand | every annual/quarterly report since 2002 from `wrdssec.wrds_forms` + `wrds_forms_reg`; screens as columns; assigns filings by CIK; derives status from the per-person logs → `010a-filing-inventory/filing_inventory.parquet` |
-| `020a-scan-statement-markers.R` | yes | one remote grep per filing: every title, section heading, subtotal, roll-forward, scale and restatement-caption line, with line numbers → `markers4_raw.rds` |
-| `020b-map-numeric-lines.R` | yes | line numbers of every numeric line per filing → `numlines.rds` |
-| `dev/locate-anchored.R` | yes | **approach B.** Finds the cash flow statement standalone, brackets a section around it, locates the other two inside with the requirements relaxed → `chunks_anch.rds`, `pick_anch.rds`. Kept because it is still the source of the cash flow **anchor** that `dev/locate-anchored.R` ranks runs against |
-| `020c-scan-page-headers.R` | yes | second remote grep, on **joined line pairs** so a title split mid-phrase matches whole: titles, period headers, column dates, scale, company names, contents markers → `markers_hdr.rds` |
-| `020d-locate-by-page-headers.R` | yes | **approach C, the one in use.** Cuts each statement from its page header to the next, falls back to a title-span window so no filing ships short → `chunks_hdr.rds` |
-| `020e-export-chunk-text.R` | yes | pulls the located text off WRDS and ships every passing candidate plus rank 1, both company names attached, so the model chooses rather than the regex. `IN_CHUNKS` selects `chunks_anch.rds` or `chunks_hdr.rds` |
+| `001a-build-filing-inventory.R` | on demand | every annual/quarterly report since 2002 from `wrdssec.wrds_forms` + `wrds_forms_reg`; screens as columns; assigns filings by CIK; derives status from the per-person logs → `001a-filing-inventory/filing_inventory.parquet` |
+| `002a-scan-statement-markers.R` | yes | one remote grep per filing: every title, section heading, subtotal, roll-forward, scale and restatement-caption line, with line numbers → `markers4_raw.rds` |
+| `002b-map-numeric-lines.R` | yes | line numbers of every numeric line per filing → `numlines.rds` |
+| `dev-locate-anchored.R` | yes | **approach B.** Finds the cash flow statement standalone, brackets a section around it, locates the other two inside with the requirements relaxed → `chunks_anch.rds`, `pick_anch.rds`. Kept because it is still the source of the cash flow **anchor** that `dev-locate-anchored.R` ranks runs against |
+| `002c-scan-page-headers.R` | yes | second remote grep, on **joined line pairs** so a title split mid-phrase matches whole: titles, period headers, column dates, scale, company names, contents markers → `markers_hdr.rds` |
+| `002d-locate-by-page-headers.R` | yes | **approach C, the one in use.** Cuts each statement from its page header to the next, falls back to a title-span window so no filing ships short → `chunks_hdr.rds` |
+| `002e-export-chunk-text.R` | yes | pulls the located text off WRDS and ships every passing candidate plus rank 1, both company names attached, so the model chooses rather than the regex. `IN_CHUNKS` selects `chunks_anch.rds` or `chunks_hdr.rds` |
 | `000-frame-builder.R` | yes, on test data | one row per filing × statement × line × period, amounts in **actual dollars** → `scf_text_lines.parquet` + the footing check |
-| `dev/draw-holdout-sample.R` | on demand | draws a fresh validation sample excluding the original one, into its own `PILOT` cache directory |
-| `dev/export-for-review.pl` | on demand | **validation.** Writes the located text as human-readable `.txt` with an index, one file per filing × statement |
+| `dev-draw-holdout-sample.R` | on demand | draws a fresh validation sample excluding the original one, into its own `PILOT` cache directory |
+| `dev-export-for-review.pl` | on demand | **validation.** Writes the located text as human-readable `.txt` with an index, one file per filing × statement |
 
 Not written yet, in the order they are needed:
 
 | | |
 |---|---|
-| wiring `020d` to the inventory | read `inv_todo("collect")`, write chunk text to parquet by year, call `inv_log()`. The next build |
+| wiring `002d` to the inventory | read `inv_todo("collect")`, write chunk text to parquet by year, call `inv_log()`. The next build |
 | the step-3 extraction | done **in harness**, in batches. No script; the prompt files below are the reference |
-| the comparison | mostly `Code/001a-extract-scf-lines-and-changes.R` already — map `020e`'s output onto its `scf_lines_parts/` shape |
-| a validation substep for `020e` | hand-check the tidy frame against filings |
+| the comparison | mostly `old-code/001a-extract-scf-lines-and-changes.R` already — map `002e`'s output onto its `scf_lines_parts/` shape |
+| a validation substep for `002e` | hand-check the tidy frame against filings |
 
 ### `legacy/` — superseded, kept for reference, not run
 
@@ -1512,18 +1513,18 @@ Not written yet, in the order they are needed:
 |---|---|---|
 | `legacy/draw-filing-sample.R` | `011a` | drew the original 500-filing sample and probed heading coverage. **Saved nothing** — see the orphan warning below. The inventory replaces it |
 | `legacy/build-rank-candidates.R` | `011d` | **approach A.** Brackets each statement top-to-bottom over the whole filing, requires its full structure, picks the adjacent triple → `chunks8.rds`, `pick9.rds`. Replaced by approach C |
-| `legacy/export-chunk-text-approach-a.R` | `011e` | exported approach A's chosen text → `extract/chunks.jsonl`. Replaced by `020d` |
+| `legacy/export-chunk-text-approach-a.R` | `011e` | exported approach A's chosen text → `extract/chunks.jsonl`. Replaced by `002d` |
 | `legacy/extract-statements.py` | `012a` | the paid Batch API runner: `estimate` / `submit` / `status` / `fetch`. **Never run, and the route was dropped** — extraction is done in harness (Matt, 2026-11-19). Kept because its cost estimator and its handling of the output schema are the reference if that ever changes |
 
 ### Dependencies worth knowing
 
-`010b` and `020a` are independent of each other and both feed the locators.
-**`020a` is not optional** — the figures requirement and the contents-list test
+`001b` and `002a` are independent of each other and both feed the locators.
+**`002a` is not optional** — the figures requirement and the contents-list test
 both read `numlines.rds`.
 
-Changing a pattern in `010b` or `020c` means re-running it before a locator
+Changing a pattern in `001b` or `002c` means re-running it before a locator
 will see the change. Measured on the 500-filing holdout, 2026-11-19: **39s for
-`010b`, 47s for `020c`.** `010b` refuses to save if it finds markers for fewer
+`001b`, 47s for `002c`.** `001b` refuses to save if it finds markers for fewer
 than half the filings it asked about, because it used to overwrite a good cache
 with an empty one when a pattern broke.
 
@@ -1532,7 +1533,7 @@ with an empty one when a pattern broke.
 Both scans used to take ~3.4 s/filing, which is 24 days for the 780,364-filing
 inventory and was the binding constraint on collecting at all. Two fixes,
 measured 2026-11-19, took that to ~0.07 s/filing — a combined **49x** for
-`020c` and **57x** for `010b` — with the marker files **byte-identical** and the
+`002c` and **57x** for `001b` — with the marker files **byte-identical** and the
 located line ranges **byte-identical** on the holdout (2,549 blocks, 488
 filings, all three statements in 411).
 
@@ -1543,7 +1544,7 @@ filings, all three statements in 411).
    Inside `PAT` that single branch cost **93% of the whole scan** — `grep` tests
    its bounded run (`{3,70}`, `{3,60}`) anchored at both ends against every
    line including the 170-600 character wrapped prose paragraphs, which forces
-   the entire pattern off `grep`'s fast matcher. Removing it alone took `020c`
+   the entire pattern off `grep`'s fast matcher. Removing it alone took `002c`
    from 3.50 to 0.055 s/filing; de-bounding the *other* caps (`{0,40}`) saved
    nothing measurable, so this one branch is the entire cost.
 
@@ -1566,7 +1567,7 @@ this reason — re-reading a filing is free, so merging saves almost nothing.
 
 Because the name rule is a second `grep`, a line satisfying both patterns comes
 back twice, so both scripts now dedupe on `(wrdsfname, line, text)` after
-parsing. `dev/locate-anchored.R` re-sorts by line everywhere it matters and builds its flags
+parsing. `dev-locate-anchored.R` re-sorts by line everywhere it matters and builds its flags
 with `any()`, so a duplicate would have been harmless there, but the dedupe
 keeps the marker files identical to the old single-grep output.
 
@@ -1574,18 +1575,18 @@ keeps the marker files identical to the old single-grep output.
 
 The SSH scans hold one connection open and stream `grep` output down it, which
 is one CPU and a laptop that must stay awake. The grid twins —
-`020a-grid-scan-statement-markers.R`, `020b-grid-map-numeric-lines.R`,
-`020c-grid-scan-page-headers.R`, on `000-grid-helpers.R` — submit the same
+`002a-grid-scan-statement-markers.R`, `002b-grid-map-numeric-lines.R`,
+`002c-grid-scan-page-headers.R`, on `000-grid-helpers.R` — submit the same
 `grep` as an SGE array job instead. **The SSH scripts remain authoritative and
 are unchanged**; `grid_patterns()` reads `PAT`, `NAME_PAT` and the remote body
 *out of them* at run time by parsing the file and evaluating only those
 assignments, so there is exactly one definition of each pattern and it cannot
-drift. Verified: `dev/verify-grid-matches-ssh.R` compares both paths on the
+drift. Verified: `dev-verify-grid-matches-ssh.R` compares both paths on the
 500-filing holdout and reports `markers4_raw` (191,548 rows), `markers_hdr`
 (533,563 rows) and `numlines` (500 filings, line for line) all **identical**.
 
 **The measured speedup is ~3x. The 10x the design was pitched on is wrong,**
-and the reason is the filesystem, not the CPU. All figures from `020c` on
+and the reason is the filesystem, not the CPU. All figures from `002c` on
 identical filings, markers byte-identical in every run:
 
 | path | filings | tasks | wall | s/filing | vs SSH |
@@ -1635,13 +1636,13 @@ around a published per-user cap is how an account gets noticed, and since the
 bottleneck is the shared archive rather than slots it would buy little. Ask
 WRDS first.
 
-### Collecting, in waves (`020f-run-collection-wave.R`)
+### Collecting, in waves (`002f-run-collection-wave.R`)
 
 One command claims N filings from the inventory, scans / locates / pulls their
 statement text, files it, records it, and tidies up:
 
 ```
-WAVE_N=25000 Rscript 001-sec-filing-extraction/020f-run-collection-wave.R
+WAVE_N=25000 Rscript 001-sec-filing-extraction/002f-run-collection-wave.R
 ```
 
 `DRY_RUN=1` claims and reports without running anything. `USE_GRID=FALSE` uses
@@ -1655,7 +1656,7 @@ whose own `mine_only` default is `TRUE`, and nothing here touches it.
 **No Compustat screen** (Matt, same date): the full 780,364.
 
 **Where things land.** The statement text accumulates permanently in
-`020-statement-text/year=YYYY/<wave>-part-N.parquet`, readable as one dataset with
+`002-statement-text/year=YYYY/<wave>-part-N.parquet`, readable as one dataset with
 `open_dataset()` and handed over a year at a time. Measured across three test
 waves: **6.6 KB per filing**, so roughly **5 GB for the full population** —
 about a fifth of what the same text costs as JSON.
@@ -1684,7 +1685,7 @@ companies and is not a random sample of anything.
   schema; 000-frame-builder drops the inventory's own copies before joining.
 - **`inv_todo()` alone does not make waves idempotent.** It reads `collected`
   from the inventory *parquet*, which is a cached join of the logs and only
-  refreshes when `010a` is re-run. Measured: after a wave logged 299 filings,
+  refreshes when `001a` is re-run. Measured: after a wave logged 299 filings,
   the next claim of 300 overlapped it by **299**. 000-frame-builder therefore subtracts
   every person's progress log directly, so back-to-back waves are safe without
   a rebuild.
@@ -1695,7 +1696,7 @@ companies and is not a random sample of anything.
 
 **What a wave keeps and what it throws away.** The markers (31 KB/filing) are
 rebuildable and go. `candtext.rds` and `candidates.jsonl` (~20 KB/filing) are a
-*duplicate* of what was just filed into `020-statement-text/` — at full scale 15 GB of
+*duplicate* of what was just filed into `002-statement-text/` — at full scale 15 GB of
 the same text stored twice, syncing to every collaborator — and go.
 `chunks_hdr.rds` (~70 bytes/filing) stays, because it is the record of what was
 found and cannot be rebuilt without re-scanning.
@@ -1739,7 +1740,7 @@ under 2.4 KB against a median of 256 KB) without touching WRDS.
 **Recoverable, deliberately.** A `notext` entry carries the wave that
 established it, and `RETRY_NOTEXT=1` re-claims them, so a locator improvement
 can be re-run over the written-off set without hand-editing an append-only log.
-`010a` also lets `collected` win over `notext` for the same filing, so a later
+`001a` also lets `collected` win over `notext` for the same filing, so a later
 success supersedes an earlier empty rather than contradicting it.
 
 **Two further bugs the fix exposed, both of which would have re-wedged it:**
@@ -1749,7 +1750,7 @@ success supersedes an earlier empty rather than contradicting it.
   empties are written off, because 250 filings per lost slice would be recorded
   as having no statement when nothing had looked at them. It now errors;
   `GRID_ALLOW_PARTIAL=1` overrides for debugging.
-- **`dev/locate-anchored.R` crashed when *no* filing in a batch yielded a block** —
+- **`dev-locate-anchored.R` crashed when *no* filing in a batch yielded a block** —
   `do.call(rbind, ...)` over all-NULL returns `NULL` and the diagnostics died on
   `!nrow(NULL)`. Never seen while batches were effectively random; appeared on
   the first batch drawn from the stalled block (297 amendments, zero statements
@@ -1790,7 +1791,7 @@ them are pre-2010**, which is where the formatting is least regular. They are
 written off, not lost: `RETRY_NOTEXT=1` re-claims the whole set if the locator
 improves, and `collected` supersedes `notext` on a later success.
 
-Re-running `010a` afterwards reported **780,368** distinct filings against the
+Re-running `001a` afterwards reported **780,368** distinct filings against the
 780,364 the run worked from, and 4 still to collect. That is ordinary drift —
 four filings hit WRDS between the two inventory builds — not a gap in coverage.
 
@@ -1820,7 +1821,7 @@ utility, Akorn and Cheniere, with 36 amendments against wave 1's 7. **The rate
 held on a disjoint set of filers, which is what wave 2 was for.**
 
 Wave 1 started at 64% and reached 94.7% only after four fixes to the footing
-check, not to the transcription — see the `020e` header for each. The lesson
+check, not to the transcription — see the `002e` header for each. The lesson
 worth carrying: **27 of the first 36 flagged filings were the check being
 wrong.** Diagnose before escalating, or a stronger model gets paid to re-read
 statements that were already right.
@@ -1838,7 +1839,7 @@ say why both are needed:
 | screen | what it catches | found | of those, footed cleanly |
 |---|---|---|---|
 | `000-frame-builder` entity mismatch | the block is some OTHER company's statement | 54 of 1,006 blocks | **53** |
-| `040a` main reporting entity | the FILER is not a main reporting entity | 128 of 953 filings | **125** |
+| `004a` main reporting entity | the FILER is not a main reporting entity | 128 of 953 filings | **125** |
 
 (That 128 is as first measured. 74 of them turned out to be debt-only utility
 operating companies, which are now a labelled sample rather than an exclusion —
@@ -1850,9 +1851,9 @@ entered the dataset silently, and in volume — 52 of the 54 mismatches were one
 filer, Alabama Gas Corp, whose entire 24-year series was about to be its
 parent's. Neither screen subsumes the other: Alaska Airlines Inc prints its own
 statements throughout, so `000-frame-builder` never fires on it, yet it is a wholly-owned
-subsidiary of Alaska Air Group and only `040a` removes it.
+subsidiary of Alaska Air Group and only `004a` removes it.
 
-`040a`'s three traps, all measured. The third was the worst, and it was caused
+`004a`'s three traps, all measured. The third was the worst, and it was caused
 by reaching for a convention instead of thinking about the question:
 
 - **`shrcd %in% c(10, 11)` is the WRONG BAND and cost 1,412 listed filers.**
@@ -1896,7 +1897,7 @@ They are now evaluated on the same CRSP row.
 AMEX or Nasdaq** — any domicile, REITs in either organisational form. Code 48
 is included on judgement rather than instruction, because keeping corporate
 REITs (18) while dropping trust-form REITs (48) would separate Vornado from CBL
-on organisational form alone; that call is named in `040a`'s header to be
+on organisational form alone; that call is named in `004a`'s header to be
 overruled.
 
 **Three bands are flagged but not kept**, Matt not having ruled on them ("Not
@@ -2021,8 +2022,8 @@ nothing in this repo writes them:
 
 | orphan | read by | what it is |
 |---|---|---|
-| `dev_d.rds`, `loc_d.rds` | `010b` | the 500-filing sample, dev and held-out |
-| `markers3.rds` | `020a` | an earlier marker pass |
+| `dev_d.rds`, `loc_d.rds` | `001b` | the 500-filing sample, dev and held-out |
+| `markers3.rds` | `002a` | an earlier marker pass |
 
 They were written in interactive sessions that no longer exist. `legacy/draw-filing-sample` draws a
 sample but saves nothing, so re-running it does not regenerate them, and
@@ -2030,7 +2031,7 @@ sample but saves nothing, so re-running it does not regenerate them, and
 has changed. **Do not delete these three files.** Rebuilding the chain from
 nothing means first writing the two steps that produce them.
 
-`020b-map-numeric-lines.R` is the most reusable piece: it returns the position of
+`002b-map-numeric-lines.R` is the most reusable piece: it returns the position of
 every numeric line per filing, which lets **any** boundary rule be scored
 locally with no further SSH. Re-tuning boundaries does not require going back to
 the server.
@@ -2063,16 +2064,16 @@ the server.
   and the remote shell executes part of the regex. Always pass
   `shQuote(x, type = "sh")`.
   The failure is silent and total: grep matched nothing for all 500 filings,
-  `010b` wrote an empty marker file over the good one, and it surfaced two
+  `001b` wrote an empty marker file over the good one, and it surfaced two
   scripts later as "0 rows" with no error to trace. It had worked for months
   only because no pattern had ever contained `$(`. Adding one character class
-  (`[0-9$(]`) was enough to break it. `010b` now refuses to save a collapsed
+  (`[0-9$(]`) was enough to break it. `001b` now refuses to save a collapsed
   result, and orders that class `[0-9($]` as well.
 - **`scp_upload` fails against `~`** on WRDS Cloud ("No such file or directory"
   — the tilde is not expanded). Stream input lists through a quoted heredoc to
   `/tmp/` instead. Every script here does that.
 - **A single SSH exec over more than a few hundred filings gets disconnected.**
-  Batch and reconnect per batch, with a retry (`diagnostics/score-chunks.R`, `020a`, `diagnostics/measure-token-size.R`).
+  Batch and reconnect per batch, with a retry (`diagnostics/score-chunks.R`, `002a`, `diagnostics/measure-token-size.R`).
 - **Write R scripts containing backslashes with a file-writing tool, not a bash
   heredoc.** A heredoc eats one level: `"\\.parquet$"` arrives as
   `"\.parquet$"`, silently breaking the regex.
@@ -2094,19 +2095,19 @@ the server.
 Rewritten 2026-11-19, after step 1 was built and the API route was dropped.
 In order of value.
 
-1. **Wire step 2 to the inventory.** `020d` currently takes a sample frame; it
+1. **Wire step 2 to the inventory.** `002d` currently takes a sample frame; it
    should take `inv_todo("collect")`, write the chunk text to parquet
    partitioned by year, and call `inv_log()`. That is the only thing standing
    between the inventory and collection running at scale. Nothing else here is
    blocked on money or on an API key.
 2. **A definition of revision vs reclassification.** Free to work on now, and
    the item most likely to be expensive if deferred — see *The research-design
-   question nobody has addressed*. The XBRL track's `Code/001b` already carries a
+   question nobody has addressed*. The XBRL track's `old-code/001b` already carries a
    working version of this (five standards, windows set from observed spikes,
    plus a rule that a disclosed amendment always beats attribution), so this is
    adaptation rather than invention.
 3. **Step 5, the comparison.** Map step 4's parquet onto the shape of
-   `Code/001a`'s `scf_lines_parts/` and run that script's anchoring logic
+   `old-code/001a`'s `scf_lines_parts/` and run that script's anchoring logic
    against it. Reuses the rules that each cost a counter-example to find.
 4. **In-harness extraction at scale**, in batches, logged. Run once on 10
    filings: 1,890 rows, 15 of 18 cash flow period-columns footed, no failures.
@@ -2118,7 +2119,7 @@ In order of value.
 6. **The co-registrant problem.** A co-filed submission holds two registrants'
    statements in one chunk (`n_registrant_rows > 1`, 12,963 accessions). Which
    set belongs to which CIK is unresolved, and it is the International
-   Bancshares / United Airlines failure in `dev/locate-anchored.R`.
+   Bancshares / United Airlines failure in `dev-locate-anchored.R`.
 7. **Restatement reconciliation tables** as a free self-labelling validation
    set — ~6% of blocks contain "previously reported" / "as restated".
 8. **The Audit Analytics baseline** — counts by year, SCF-affecting, Big R vs

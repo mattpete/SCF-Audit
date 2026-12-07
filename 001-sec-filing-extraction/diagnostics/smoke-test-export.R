@@ -5,8 +5,8 @@
 suppressMessages({library(DBI); library(RPostgres); library(keyring)
                   library(ssh); library(jsonlite)})
 
-SP  <- paste0(Sys.getenv("SEC_DATA_PATH"), "/020-locator-pilot/cache/")
-OUT <- paste0(Sys.getenv("SEC_DATA_PATH"), "/020-locator-pilot/inspect/")
+SP  <- paste0(Sys.getenv("SEC_DATA_PATH"), "/002-locator-pilot/cache/")
+OUT <- paste0(Sys.getenv("SEC_DATA_PATH"), "/002-locator-pilot/inspect/")
 dir.create(OUT, recursive = TRUE, showWarnings = FALSE)
 stopifnot(nzchar(Sys.getenv("SEC_DATA_PATH")))
 

@@ -1,12 +1,12 @@
 ## ============================================================================
-## 020f  RUN ONE COLLECTION WAVE                          step 020, pull the statement text
+## 002f  RUN ONE COLLECTION WAVE                          step 002, pull the statement text
 ## Claims N filings from the inventory, scans / locates / pulls their statement
 ## text, files the text into the permanent year-partitioned store, and records
 ## the filings as collected.
-## In : 010a-filing-inventory/filing_inventory.parquet + 010a-filing-inventory/logs/progress_*.csv
-## Out: 020-statement-text/year=YYYY/<wave>-part-N.parquet   (permanent, accumulates)
-##      020-collection-waves/<wave>/cache/chunks_hdr.rds           (the line ranges, kept)
-##      010a-filing-inventory/logs/progress_{SCF_WHO}.csv       (appended: stage collected)
+## In : 001a-filing-inventory/filing_inventory.parquet + 001a-filing-inventory/logs/progress_*.csv
+## Out: 002-statement-text/year=YYYY/<wave>-part-N.parquet   (permanent, accumulates)
+##      002-collection-waves/<wave>/cache/chunks_hdr.rds           (the line ranges, kept)
+##      001a-filing-inventory/logs/progress_{SCF_WHO}.csv       (appended: stage collected)
 ## ============================================================================
 ## WHO DOES WHAT (Matt, 2026-11-20). Matt collects the text for EVERY filing -
 ## so this script defaults to MINE_ONLY=FALSE and ignores the inventory's
@@ -49,9 +49,9 @@ DRY_RUN   <- identical(Sys.getenv("DRY_RUN", ""), "1")
 
 SD    <- Sys.getenv("SEC_DATA_PATH")
 stopifnot(nzchar(SD))
-PILOT <- paste0("020-collection-waves/", WAVE)
+PILOT <- paste0("002-collection-waves/", WAVE)
 SP    <- paste0(SD, "/", PILOT, "/cache/")
-CHUNK <- paste0(SD, "/020-statement-text")
+CHUNK <- paste0(SD, "/002-statement-text")
 RS    <- file.path(R.home("bin"), "Rscript")
 t_all <- Sys.time()
 
@@ -66,7 +66,7 @@ cat(strrep("=", 70), "\n")
 ## back a filing somebody has already done - which is what makes a wave safe
 ## to re-run after an interruption without tracking anything itself.
 ## ...EXCEPT that inv_todo() reads `collected` from the inventory PARQUET, and
-## the parquet is a cached join of the logs that only refreshes when 010a is
+## the parquet is a cached join of the logs that only refreshes when 001a is
 ## re-run. So two waves back to back would claim the SAME filings - measured:
 ## after this wave logged 299, the next claim of 300 overlapped it by 299.
 ## That is fine for the hand-driven workflow the helpers were written for, and
@@ -82,7 +82,7 @@ cat(strrep("=", 70), "\n")
 ## 70,398 never-attempted filings stuck behind them. RETRY_NOTEXT=1 ignores
 ## the notext side, for re-attempting a written-off set after a locator change.
 logged_done <- function(stages = c("collected", "notext")) {
-  lg <- list.files(paste0(SD, "/010a-filing-inventory/logs"), pattern = "^progress_.*\\.csv$",
+  lg <- list.files(paste0(SD, "/001a-filing-inventory/logs"), pattern = "^progress_.*\\.csv$",
                    full.names = TRUE)
   if (!length(lg)) return(character(0))
   out <- unlist(lapply(lg, function(f) {
@@ -152,10 +152,10 @@ step <- function(label, script, env = character(0)) {
 }
 
 g <- function(a, b) if (USE_GRID) a else b
-step("markers",      g("020a-grid-scan-statement-markers.R", "020a-scan-statement-markers.R"))
-step("numeric lines", g("020b-grid-map-numeric-lines.R",     "020b-map-numeric-lines.R"))
-step("page headers",  g("020c-grid-scan-page-headers.R",     "020c-scan-page-headers.R"))
-step("locate",        "020d-locate-by-page-headers.R")
+step("markers",      g("002a-grid-scan-statement-markers.R", "002a-scan-statement-markers.R"))
+step("numeric lines", g("002b-grid-map-numeric-lines.R",     "002b-map-numeric-lines.R"))
+step("page headers",  g("002c-grid-scan-page-headers.R",     "002c-scan-page-headers.R"))
+step("locate",        "002d-locate-by-page-headers.R")
 
 ## A WAVE THAT LOCATES NOTHING IS FINISHED, NOT FAILED. It happens once the
 ## queue reaches a run of filings with no printed statement in them -- a batch
@@ -178,7 +178,7 @@ if (!nrow(CH)) {
   quit(status = 0)
 }
 
-step("pull text",     "020e-export-chunk-text.R")
+step("pull text",     "002e-export-chunk-text.R")
 
 ## ---- 3. file the text into the permanent store -----------------------------
 D <- readRDS(paste0(SP, "candtext.rds"))
@@ -230,7 +230,7 @@ per <- C |> group_by(wrdsfname) |>
   mutate(locate_how = ifelse(all3, "all3", ifelse(win, "window", "partial")))
 
 ## DROP the inventory's OWN locate_how / n_blocks before joining. The inventory
-## carries both as derived columns (010a computes them from the logs), so a
+## carries both as derived columns (001a computes them from the logs), so a
 ## plain join suffixes them to .x/.y, `ok$locate_how` comes back NULL, and
 ## inv_log() silently records NA for every row - which is how this wave first
 ## wrote 299 log entries with no locate_how in them.
@@ -257,7 +257,7 @@ if (nrow(bad)) inv_log(bad, "notext", note = WAVE)
 ## Three classes of leftover, and only one is worth keeping:
 ##   markers / numeric map   31 KB per filing, rebuildable from the raw files
 ##   candtext + candidates   ~20 KB per filing, and a DUPLICATE of what was
-##                           just written to 020-statement-text/ - at full scale that is
+##                           just written to 002-statement-text/ - at full scale that is
 ##                           15 GB of the same text stored twice, syncing to
 ##                           every collaborator, which is the whole thing this
 ##                           store exists to avoid
@@ -287,5 +287,5 @@ cat(sprintf("  no text     %s  (logged as scanned-and-empty, not re-claimed)\n",
             format(miss, big.mark = ",")))
 print(ok |> count(locate_how) |> mutate(pct = sprintf("%.1f%%", 100 * n / sum(n))) |>
       as.data.frame())
-cat("\nRe-run 010a-build-filing-inventory.R to fold this into the inventory,\n",
+cat("\nRe-run 001a-build-filing-inventory.R to fold this into the inventory,\n",
     "then inv_progress() to see where things stand.\n", sep = "")

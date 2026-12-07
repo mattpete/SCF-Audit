@@ -1,6 +1,6 @@
 ## For chosen chunks that are not complete: which concept is missing, and would
 ## extending the end fix it?
-SP <- paste0(Sys.getenv("SEC_DATA_PATH"), "/020-locator-pilot/cache/")
+SP <- paste0(Sys.getenv("SEC_DATA_PATH"), "/002-locator-pilot/cache/")
 M  <- readRDS(paste0(SP, "markers4_raw.rds"))
 pk <- readRDS(paste0(SP, "pick8.rds"))
 t <- M$text

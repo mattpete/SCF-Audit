@@ -1,13 +1,13 @@
 ## ============================================================================
-## 020c-grid  SCAN FOR STATEMENT PAGE HEADERS, ON THE WRDS GRID
-##                                                        step 020, pull the statement text
-## Same scan as 020c-scan-page-headers.R, run as a 100-slice SGE array job.
+## 002c-grid  SCAN FOR STATEMENT PAGE HEADERS, ON THE WRDS GRID
+##                                                        step 002, pull the statement text
+## Same scan as 002c-scan-page-headers.R, run as a 100-slice SGE array job.
 ## In : cache/dev_d.rds, cache/loc_d.rds  (or FILE_LIST)
 ## Out: cache/markers_hdr{OUT_SUFFIX}.rds
 ## ============================================================================
-## 020c IS STILL THE AUTHORITATIVE SCRIPT - its PAT and NAME_PAT are read out
+## 002c IS STILL THE AUTHORITATIVE SCRIPT - its PAT and NAME_PAT are read out
 ## of it at run time, so there is one definition and it lives there. See the
-## header of 020a-grid for the full config list and the reasoning.
+## header of 002a-grid for the full config list and the reasoning.
 ##
 ## Note this scan carries the awk line-pair join, which writes its own /tmp
 ## scratch file. On the grid that write lands on the task node's local disk
@@ -16,10 +16,10 @@
 ## ============================================================================
 source("001-sec-filing-extraction/000-grid-helpers.R")
 
-PILOT <- Sys.getenv("PILOT", "020-locator-pilot")
+PILOT <- Sys.getenv("PILOT", "002-locator-pilot")
 SP    <- paste0(Sys.getenv("SEC_DATA_PATH"), "/", PILOT, "/cache/")
 SUF   <- Sys.getenv("OUT_SUFFIX", "")
-SRC   <- "001-sec-filing-extraction/020c-scan-page-headers.R"
+SRC   <- "001-sec-filing-extraction/002c-scan-page-headers.R"
 stopifnot(nzchar(Sys.getenv("SEC_DATA_PATH")))
 
 ## ---- the filing list -------------------------------------------------------
@@ -35,7 +35,7 @@ if (nzchar(FILE_LIST)) {
 }
 cat("filings to scan:", length(fl), "\n")
 
-## ---- the patterns, read out of 020c ----------------------------------------
+## ---- the patterns, read out of 002c ----------------------------------------
 P <- grid_patterns(SRC)
 cat(sprintf("patterns read from %s: PAT %d chars, NAME_PAT %d chars\n",
             basename(SRC), nchar(P$PAT), nchar(P$NAME_PAT)))

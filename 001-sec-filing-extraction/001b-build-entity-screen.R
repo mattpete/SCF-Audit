@@ -1,20 +1,20 @@
 ## ============================================================================
-## 010b  MAIN REPORTING ENTITY SCREEN                     step 010, build the filing list
+## 001b  MAIN REPORTING ENTITY SCREEN                     step 001, build the filing list
 ## Decides, per CIK, whether the filer is a main reporting entity with publicly
 ## traded common equity - as opposed to a wholly-owned subsidiary that files
 ## only because it has public debt, or a cooperative with no traded shares.
 ## In : {DATA_PATH} comp_company.parquet, crsp_ccmlink.parquet,
 ##      crsp_stocknames.parquet   (read ONCE, here)
-## Out: {SEC_DATA_PATH}/010b-entity-screen/entity_screen.parquet  cik10 -> traded_equity
+## Out: {SEC_DATA_PATH}/001b-entity-screen/entity_screen.parquet  cik10 -> traded_equity
 ## ============================================================================
-## WHY A SEPARATE SCREEN, WHEN 040b ALREADY FLAGS WRONG ENTITIES. They catch
+## WHY A SEPARATE SCREEN, WHEN 004b ALREADY FLAGS WRONG ENTITIES. They catch
 ## different things and neither subsumes the other:
-##   010b  the statement printed is some OTHER company's - a parent's or an
+##   001b  the statement printed is some OTHER company's - a parent's or an
 ##         affiliate's. Caught by the name above the table.
-##   010b  the FILER itself is not a main reporting entity, even though the
+##   001b  the FILER itself is not a main reporting entity, even though the
 ##         statement printed is correctly its own.
 ## Alaska Airlines Inc is the case that proves the second is needed: 41 filings
-## in the collected sample, every statement correctly its own, so 040b never
+## in the collected sample, every statement correctly its own, so 004b never
 ## fires - yet it is a wholly-owned subsidiary of Alaska Air Group and its
 ## 10-K is not a main reporting entity's. Only the equity test catches it.
 ##
@@ -222,7 +222,7 @@ eq_names <- sn |> filter(is_keep, listed) |>
   mutate(name_key = norm_name(crsp_name)) |>
   filter(nzchar(name_key)) |> distinct(name_key)
 
-ip <- paste0(SD, "/010a-filing-inventory/filing_inventory.parquet")
+ip <- paste0(SD, "/001a-filing-inventory/filing_inventory.parquet")
 if (file.exists(ip)) {
   invf <- read_parquet(ip) |>
     select(cik, coname, sic2) |> mutate(cik10 = pad(cik)) |>
@@ -242,7 +242,7 @@ if (file.exists(ip)) {
     left_join(modal_sic, by = "cik10")
   ## EVERY LOGICAL COLUMN GOES IN THIS across(). A column left out comes back
   ## NA for CIKs that only the inventory knows about, and NA poisons any later
-  ## sum or filter silently - the same defect that bit Code/001b line 382.
+  ## sum or filter silently - the same defect that bit old-code/001b line 382.
   screen <- screen |> full_join(filers, by = "cik10") |>
     mutate(across(c(in_compustat, has_common, has_reit, eq_cef, eq_adr,
                     eq_unit, on_exch, traded_equity, name_equity),
@@ -252,7 +252,7 @@ if (file.exists(ip)) {
   screen$name_equity <- FALSE
   screen$sic2 <- NA_character_
   warning("no inventory at ", ip, " - name-match path skipped, so the screen ",
-          "will drop reorganised filers such as Xerox and Apache. Run 010a.")
+          "will drop reorganised filers such as Xerox and Apache. Run 001a.")
 }
 
 ## KEEP on either path. See the header: a wrong keep costs tokens, a wrong drop
@@ -317,7 +317,7 @@ screen <- screen |>
          name_equity, main_entity, debt_only, sample_group, in_extract_scope,
          eq_cef, eq_adr, eq_unit, would_add_cef, would_add_adr, would_add_unit)
 
-write_parquet(screen, paste0(SD, "/010b-entity-screen/entity_screen.parquet"))
+write_parquet(screen, paste0(SD, "/001b-entity-screen/entity_screen.parquet"))
 
 cat("\n=== main reporting entity screen ===\n")
 cat("CIKs in the screen:", nrow(screen), "\n")
@@ -351,4 +351,4 @@ cat("\nA CIK absent from this table has no Compustat record AND no name match.\n
 cat("That is mostly trusts, funds, operating partnerships and subsidiaries, but\n")
 cat("it is not proof: treat absence as 'drop by default, checkable', not as a\n")
 cat("verified finding.\n")
-cat("\nwrote ", SD, "/010b-entity-screen/entity_screen.parquet\n", sep = "")
+cat("\nwrote ", SD, "/001b-entity-screen/entity_screen.parquet\n", sep = "")

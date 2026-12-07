@@ -1,5 +1,5 @@
 ## Re-diagnose the 30 cash-flow failures, with the tagging actually applied.
-SP <- paste0(Sys.getenv("SEC_DATA_PATH"), "/020-locator-pilot/cache/")
+SP <- paste0(Sys.getenv("SEC_DATA_PATH"), "/002-locator-pilot/cache/")
 M <- readRDS(paste0(SP, "markers2.rds"))
 C <- readRDS(paste0(SP, "chunks2.rds"))
 b <- readRDS(paste0(SP, "fails.rds"))
