@@ -1,5 +1,5 @@
 ## ============================================================================
-## 001f  MAP NUMERIC LINES                 step 001, substep d
+## 020b  MAP NUMERIC LINES                 step 020, pull the statement text
 ## Line numbers of every line holding a statement-like number, per filing.
 ## legacy/build-rank-candidates uses this to tell a table apart from prose. Runs BEFORE legacy/build-rank-candidates; the
 ## letters now follow the dependency order (they used to not).
@@ -13,10 +13,10 @@ suppressMessages({library(keyring); library(ssh)})
 ## run the same chain over a different sample WITHOUT overwriting the original
 ## cache, which holds the only record of which filings the README numbers refer
 ## to and cannot be regenerated (Matt, 2026-11-18).
-PILOT <- Sys.getenv("PILOT", "001c-001h-locator-pilot")
+PILOT <- Sys.getenv("PILOT", "020-locator-pilot")
 SP <- paste0(Sys.getenv("SEC_DATA_PATH"), "/", PILOT, "/cache/")
 ## The filing list only. markers3.rds is an early intermediate that a fresh
-## sample never produces, so fall back to what 001c writes.
+## sample never produces, so fall back to what 020a writes.
 mf <- paste0(SP, "markers3.rds")
 if (!file.exists(mf)) mf <- paste0(SP, "markers4_raw.rds")
 M <- readRDS(mf)

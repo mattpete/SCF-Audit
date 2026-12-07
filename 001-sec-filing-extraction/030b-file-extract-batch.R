@@ -1,24 +1,24 @@
 ## ============================================================================
-## 001p  FILE A TRANSCRIBED BATCH                        step 001, substep l
+## 030b  FILE A TRANSCRIBED BATCH                        step 030, transcribe
 ## Turns the model's per-statement JSON into tidy rows, appends them to the
 ## line-item store, and records the filings as extracted.
-## In : 001k-extract-batches/{batch}/res/c###.json  + manifest.csv
-## Out: 001l-line-items/year=YYYY/{batch}-0.parquet       the line-item dataset
-##      001l-footing-checks/year=YYYY/{batch}-0.parquet  the footing check
-##      001a-filing-inventory/logs/progress_{who}.csv      stage = extracted
+## In : 030a-extract-batches/{batch}/res/c###.json  + manifest.csv
+## Out: 030b-line-items/year=YYYY/{batch}-0.parquet       the line-item dataset
+##      030b-footing-checks/year=YYYY/{batch}-0.parquet  the footing check
+##      010a-filing-inventory/logs/progress_{who}.csv      stage = extracted
 ## ============================================================================
 ## WHY THE SCRIPT LOGS AND NOT THE MODEL. inv_log is the record of what has
 ## been done; if a model could call it, work could be marked done that was
 ## never transcribed and nothing downstream would ever notice. So only filings
-## with a res/c###.json that parses, and that 001m turned into rows, get logged.
+## with a res/c###.json that parses, and that 000-frame-builder turned into rows, get logged.
 ## A statement the model skipped stays unlogged and comes back in a later batch.
 ##
 ## WHY found=FALSE IS NOT AN ERROR. The locator sometimes hands over the wrong
 ## block. The model is told to say so rather than transcribe the wrong
 ## statement, and those filings are deliberately NOT logged, so they are
-## re-offered later with a better candidate. See 001m, which drops them.
+## re-offered later with a better candidate. See 000-frame-builder, which drops them.
 ##
-## PARTITIONED BY YEAR, SORTED BY CIK. Year of filing, matching 001i-statement-text/, so
+## PARTITIONED BY YEAR, SORTED BY CIK. Year of filing, matching 020-statement-text/, so
 ## a batch only ever adds files and never rewrites a partition. Rows are
 ## arranged by cik before writing so the row-group min/max statistics are tight
 ## and a one-company query reads a handful of row groups instead of the lot.
@@ -32,9 +32,9 @@ suppressPackageStartupMessages({
 source("001-sec-filing-extraction/000-inventory-helpers.R")
 
 BATCH <- Sys.getenv("BATCH")
-if (!nzchar(BATCH)) stop("set BATCH to the batch name 001k printed")
+if (!nzchar(BATCH)) stop("set BATCH to the batch name 030a printed")
 SD  <- Sys.getenv("SEC_DATA_PATH"); stopifnot(nzchar(SD))
-DIR <- paste0(SD, "/001k-extract-batches/", BATCH)
+DIR <- paste0(SD, "/030a-extract-batches/", BATCH)
 if (!dir.exists(DIR)) stop("no such batch: ", DIR)
 
 man <- read_csv(paste0(DIR, "/manifest.csv"), show_col_types = FALSE,
@@ -47,9 +47,9 @@ man <- read_csv(paste0(DIR, "/manifest.csv"), show_col_types = FALSE,
 ## copy instead: the same filing then appears twice, with different numbers,
 ## and nothing downstream notices. Caught the hard way by filing a two-file
 ## test batch and duplicating two filings out of the 500-statement wave.
-own <- length(Sys.glob(paste0(SD, "/001l-line-items/*/", BATCH, "-*.parquet"))) > 0
-if (!own && dir.exists(paste0(SD, "/001l-line-items"))) {
-  have <- tryCatch(open_dataset(paste0(SD, "/001l-line-items")) |> distinct(accession) |>
+own <- length(Sys.glob(paste0(SD, "/030b-line-items/*/", BATCH, "-*.parquet"))) > 0
+if (!own && dir.exists(paste0(SD, "/030b-line-items"))) {
+  have <- tryCatch(open_dataset(paste0(SD, "/030b-line-items")) |> distinct(accession) |>
                      collect() |> pull(accession), error = function(e) character())
   dup <- intersect(man$accession, have)
   if (length(dup) && !nzchar(Sys.getenv("FORCE")))
@@ -57,7 +57,7 @@ if (!own && dir.exists(paste0(SD, "/001l-line-items"))) {
          "under a different batch, e.g. ", paste(head(dup, 3), collapse = ", "),
          ".\nFiling it would store each one twice. To correct a transcription, ",
          "overwrite res/c###.json in the ORIGINAL batch and re-file THAT batch ",
-         "(001p prints the commands). Set FORCE=1 only if you mean to duplicate.")
+         "(040c prints the commands). Set FORCE=1 only if you mean to duplicate.")
 }
 
 ## ---- 1. assemble the model's JSON into one jsonl, metadata from manifest ---
@@ -83,28 +83,28 @@ close(con)
 if (length(bad)) cat("UNREADABLE, not filed:", paste(bad, collapse = ", "), "\n")
 cat("assembled", n_ok, "records ->", jl, "\n\n")
 
-## ---- 2. 001m turns them into tidy rows + the footing check -----------------
-## Called as a subprocess so this script and 001m cannot disagree about the
+## ---- 2. 000-frame-builder turns them into tidy rows + the footing check -----------------
+## Called as a subprocess so this script and 000-frame-builder cannot disagree about the
 ## frame: there is one implementation of the rescaling and the footing test.
 RS <- file.path(R.home("bin"), "Rscript")
 Sys.setenv(TIDY_IN = jl, TIDY_OUT = paste0(DIR, "/"))
-st <- system2(RS, args = shQuote("001-sec-filing-extraction/001m-build-tidy-frame.R"),
+st <- system2(RS, args = shQuote("001-sec-filing-extraction/000-frame-builder.R"),
               stdout = "", stderr = "")
-if (!identical(st, 0L)) stop("001m failed (exit ", st, ") -- nothing logged")
+if (!identical(st, 0L)) stop("000-frame-builder failed (exit ", st, ") -- nothing logged")
 
 L <- read_parquet(paste0(DIR, "/scf_text_lines.parquet"))
 F <- read_parquet(paste0(DIR, "/scf_text_foot.parquet"))
-if (!nrow(L)) stop("001m produced no rows -- nothing logged")
+if (!nrow(L)) stop("000-frame-builder produced no rows -- nothing logged")
 
 ## ---- 3. append to the store, partitioned by year, sorted by cik ------------
-## 001m carries wrdsfname but not accession, and accession is what the
+## 000-frame-builder carries wrdsfname but not accession, and accession is what the
 ## inventory and the progress logs key on, so derive it once here and use the
 ## same derivation for the rows, the footing table and the logging below.
 acc_of <- function(x) sub("[.]txt$", "", basename(x))
 L <- L |> mutate(accession = acc_of(wrdsfname),
                  year = as.integer(format(as.Date(fdate), "%Y"))) |>
   arrange(cik, fdate, statement, line_order, col_order)
-write_dataset(L, paste0(SD, "/001l-line-items"), partitioning = "year", format = "parquet",
+write_dataset(L, paste0(SD, "/030b-line-items"), partitioning = "year", format = "parquet",
               basename_template = paste0(BATCH, "-{i}.parquet"),
               existing_data_behavior = "overwrite")
 
@@ -115,7 +115,7 @@ if (nrow(F)) {
   F <- F |> left_join(L |> distinct(wrdsfname, fdate), by = "wrdsfname") |>
     mutate(accession = acc_of(wrdsfname),
            year = as.integer(format(as.Date(fdate), "%Y"))) |> arrange(cik, fdate)
-  write_dataset(F, paste0(SD, "/001l-footing-checks"), partitioning = "year", format = "parquet",
+  write_dataset(F, paste0(SD, "/030b-footing-checks"), partitioning = "year", format = "parquet",
                 basename_template = paste0(BATCH, "-{i}.parquet"),
                 existing_data_behavior = "overwrite")
 }
@@ -126,7 +126,7 @@ inv_log(done |> select(accession, cik), "extracted", note = BATCH)
 
 skipped <- man |> filter(!accession %in% done$accession)
 cat("\n", strrep("-", 60), "\n", sep = "")
-cat("filed   ", nrow(done), "filings,", nrow(L), "line rows ->", paste0(SD, "/001l-line-items"), "\n")
+cat("filed   ", nrow(done), "filings,", nrow(L), "line rows ->", paste0(SD, "/030b-line-items"), "\n")
 cat("logged  ", nrow(done), "as extracted in progress_", who_am_i(), ".csv\n", sep = "")
 if (nrow(skipped)) {
   cat("NOT logged (re-offered in a later batch):", nrow(skipped), "\n")

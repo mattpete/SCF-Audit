@@ -1,5 +1,5 @@
 ## ============================================================================
-## 001z  VERIFY THE GRID SCANS MATCH THE SSH SCANS        step 001, substep z
+## dev/verify-grid-matches-ssh  VERIFY THE GRID SCANS MATCH THE SSH SCANS        not in the chain
 ## In : cache/markers4_raw.rds + markers4_raw_grid.rds
 ##      cache/markers_hdr.rds  + markers_hdr_grid.rds
 ##      cache/numlines.rds     + numlines_grid.rds
@@ -10,24 +10,24 @@
 ## (grid_parse_markers is a second copy of a loop that could not be read out of
 ## the originals), grid_body()'s rewriting of the list temp file, and the
 ## round-robin slicing, which changes the ORDER output arrives in. The last one
-## matters: both scans dedupe and 001g re-sorts by line, so order is supposed
+## matters: both scans dedupe and 020d re-sorts by line, so order is supposed
 ## to be irrelevant, and this script is where that assumption gets tested
 ## rather than assumed.
 ##
 ## HOW TO RUN IT. Produce both halves on the same sample, then compare:
 ##
-##   PILOT=001x-holdout-sample Rscript 001-sec-filing-extraction/001c-scan-statement-markers.R
-##   PILOT=001x-holdout-sample OUT_SUFFIX=_grid Rscript 001-sec-filing-extraction/001c-grid-scan-statement-markers.R
-##   ... same for 001d and 001e ...
-##   PILOT=001x-holdout-sample Rscript 001-sec-filing-extraction/001z-verify-grid-matches-ssh.R
+##   PILOT=dev-holdout-sample Rscript 001-sec-filing-extraction/020a-scan-statement-markers.R
+##   PILOT=dev-holdout-sample OUT_SUFFIX=_grid Rscript 001-sec-filing-extraction/020a-grid-scan-statement-markers.R
+##   ... same for 020b and 020c ...
+##   PILOT=dev-holdout-sample Rscript 001-sec-filing-extraction/dev/verify-grid-matches-ssh.R
 ##
-## The SSH halves already exist for 001x-holdout-sample, so in practice only the
+## The SSH halves already exist for dev-holdout-sample, so in practice only the
 ## _grid halves need running.
 ##
 ## A PASS HERE IS THE WHOLE LICENCE TO USE THE GRID SCRIPTS. Run it again after
 ## touching any pattern, either scan's parse loop, or the helpers.
 ## ============================================================================
-PILOT <- Sys.getenv("PILOT", "001x-holdout-sample")
+PILOT <- Sys.getenv("PILOT", "dev-holdout-sample")
 SP <- paste0(Sys.getenv("SEC_DATA_PATH"), "/", PILOT, "/cache/")
 stopifnot(nzchar(Sys.getenv("SEC_DATA_PATH")))
 cat("comparing in", SP, "\n\n")

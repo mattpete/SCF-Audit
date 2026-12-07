@@ -1,24 +1,24 @@
 ## ============================================================================
-## 001j  RUN WAVES UNTIL THE INVENTORY IS COLLECTED      step 001, substep j
-## Calls 001i over and over until nothing is left to collect.
-## In : whatever 001i needs
-## Out: whatever 001i writes, plus waves/run-log.csv
+## 020g  RUN WAVES UNTIL THE INVENTORY IS COLLECTED      step 020, pull the statement text
+## Calls 020f over and over until nothing is left to collect.
+## In : whatever 020f needs
+## Out: whatever 020f writes, plus waves/run-log.csv
 ## ============================================================================
 ## WHY A LOOP RATHER THAN ONE BIG WAVE. The whole population in a single wave
 ## would hold ~833 MILLION marker rows in memory at once - measured 114 bytes
 ## per row, so **91 GB** - which is most of a 127 GB machine and would likely
 ## take it down. A 25,000-filing wave is 2.9 GB. The wave size is therefore not
 ## just about restartability, it is the thing that keeps this inside the
-## machine, and 001j exists so that bound does not have to be managed by hand.
+## machine, and 020g exists so that bound does not have to be managed by hand.
 ##
 ## WALL TIME IS THE REAL COST, AND IT IS NOT SMALL. Budget for the full
 ## 780,364 filings, from measured per-filing rates:
 ##
-##   001c  markers        grid   0.033 s/filing    7.2 h
-##   001c  numeric lines  grid   ~0.018            4.0 h
-##   001e  page headers   grid   0.033             7.2 h
-##   001g  locate         LOCAL  0.034             7.4 h
-##   001h  pull text      SSH    0.084            18.2 h
+##   020a  markers        grid   0.033 s/filing    7.2 h
+##   020a  numeric lines  grid   ~0.018            4.0 h
+##   020c  page headers   grid   0.033             7.2 h
+##   020d  locate         LOCAL  0.034             7.4 h
+##   020e  pull text      SSH    0.084            18.2 h
 ##                                              -------
 ##                                                ~44 h
 ##
@@ -29,7 +29,7 @@
 ## would take the total to about 32 hours.
 ##
 ## WHAT THE FIRST FULL RUN ACTUALLY COST, and the bug it exposed. 117 waves,
-## 58.9 h, 685,394 of 780,364 collected -- then it wedged. 001i used to leave a
+## 58.9 h, 685,394 of 780,364 collected -- then it wedged. 020f used to leave a
 ## filing it found no statement in UNLOGGED, "retried in a later wave", which
 ## was fine while such filings were rare and transient. They are not: 24,572 of
 ## them (85% amendments, which amend one item without reprinting the financials)
@@ -38,10 +38,10 @@
 ## decaying ~3% a wave. Behind that wall sat 70,398 filings nothing had ever
 ## looked at -- the whole top CIK decile, 9.5% collected against ~96%
 ## everywhere else, which read as a coverage problem with modern filings and
-## was nothing of the kind. 001i now logs them as `notext` and both stages
+## was nothing of the kind. 020f now logs them as `notext` and both stages
 ## count as finished here, so the queue cannot wedge again.
 ##
-## SAFE TO INTERRUPT AT ANY POINT. Every wave is independently resumable: 001i
+## SAFE TO INTERRUPT AT ANY POINT. Every wave is independently resumable: 020f
 ## logs nothing until a wave's text is actually filed, and it subtracts the
 ## progress logs directly rather than trusting the inventory parquet. So
 ## killing this mid-run loses at most the wave in flight, and re-running picks
@@ -61,8 +61,8 @@ MAX_WAVES <- as.integer(Sys.getenv("MAX_WAVES", "0"))
 MAX_FAILS <- as.integer(Sys.getenv("MAX_FAILS", "3"))
 SD  <- Sys.getenv("SEC_DATA_PATH"); stopifnot(nzchar(SD))
 RS  <- file.path(R.home("bin"), "Rscript")
-RUN <- paste0(SD, "/001i-collection-waves/run-log.csv")
-dir.create(paste0(SD, "/001i-collection-waves"), recursive = TRUE, showWarnings = FALSE)
+RUN <- paste0(SD, "/020-collection-waves/run-log.csv")
+dir.create(paste0(SD, "/020-collection-waves"), recursive = TRUE, showWarnings = FALSE)
 
 ## THE RUN LOG GAINED A COLUMN, so an old one has to move aside rather than be
 ## appended to. write_csv(append = TRUE) does not check the header: it would
@@ -81,13 +81,13 @@ if (file.exists(RUN)) {
 }
 
 ## how much is left, read from the logs rather than the inventory parquet, for
-## the same reason 001i does it: the parquet only refreshes when 001a re-runs
+## the same reason 020f does it: the parquet only refreshes when 010a re-runs
 ## A filing is FINISHED when it is either collected or logged notext (scanned,
 ## no printed statement). Counting only the collected ones here would leave
 ## `left` permanently above zero and loop until MAX_FAILS, so both stages
 ## count towards done and `collected` is reported separately.
 remaining <- function() {
-  lg <- list.files(paste0(SD, "/001a-filing-inventory/logs"), pattern = "^progress_.*\\.csv$",
+  lg <- list.files(paste0(SD, "/010a-filing-inventory/logs"), pattern = "^progress_.*\\.csv$",
                    full.names = TRUE)
   st <- bind_rows(lapply(lg, function(f) {
     d <- try(read_csv(f, col_types = cols(.default = col_character())), silent = TRUE)
@@ -134,7 +134,7 @@ repeat {
               format(r$left, big.mark = ","), strrep("-", 70)))
   t0 <- Sys.time()
   Sys.setenv(WAVE = w, WAVE_N = as.character(WAVE_N))
-  st <- system2(RS, args = shQuote("001-sec-filing-extraction/001i-run-collection-wave.R"),
+  st <- system2(RS, args = shQuote("001-sec-filing-extraction/020f-run-collection-wave.R"),
                 stdout = "", stderr = "")
   el <- as.numeric(difftime(Sys.time(), t0, units = "mins"))
   r2 <- remaining()
@@ -177,4 +177,4 @@ cat(sprintf("  no statement     %10s  (scanned, nothing in them to collect)\n",
             format(r$no_text, big.mark = ",")))
 cat(sprintf("  still to collect %10s\n", format(r$left, big.mark = ",")))
 cat("run log:", RUN, "\n")
-cat("Re-run 001a-build-filing-inventory.R to fold the logs into the inventory.\n")
+cat("Re-run 010a-build-filing-inventory.R to fold the logs into the inventory.\n")

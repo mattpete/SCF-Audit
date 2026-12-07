@@ -8,12 +8,12 @@ produce the same rows from the same statement.
 
 The model does **one** thing: read `c###.txt`, write `res/c###.json`. It does
 not choose which filings to do, does not write parquet, does not log progress.
-Those are `001i` and `001j`, because:
+Those are `030a` and `030b`, because:
 
 - two people run at once, and a script claiming work cannot double-claim;
 - work must not be markable as done unless rows actually came out of it;
-- the rescaling and the footing test have one implementation (`001h`), so two
-  people's numbers cannot drift apart.
+- the rescaling and the footing test have one implementation (`000-frame-builder.R`),
+  so two people's numbers cannot drift apart.
 
 Everything the model decides is pinned by `prompt/system-prompt.txt` and
 `prompt/output-schema.json`. **Those two files are the contract — the prompt
@@ -45,15 +45,15 @@ taking seriously rather than treating as routine noise.
 
 ```bash
 # 1. claim 25 statements (or BATCH_N=50, etc.)
-Rscript 001-sec-filing-extraction/001k-claim-extract-batch.R
+Rscript 001-sec-filing-extraction/030a-claim-extract-batch.R
 
 # 2. transcribe them in harness -- paste THE PROMPT below, with the batch name
 
 # 3. file them: builds rows, appends to rows/, logs you as having done them
-BATCH=extract-matt-20261123-162000 Rscript 001-sec-filing-extraction/001l-file-extract-batch.R
+BATCH=extract-matt-20261123-162000 Rscript 001-sec-filing-extraction/030b-file-extract-batch.R
 ```
 
-**Re-run `001a-build-filing-inventory.R` before claiming your next batch.** Not
+**Re-run `010a-build-filing-inventory.R` before claiming your next batch.** Not
 optional, and not only when you feel like it. Step 1 picks work from the
 inventory parquet, which is a cached join: the progress logs are the source of
 truth, but the cache does not know about them until it is rebuilt. Claim twice
@@ -67,7 +67,7 @@ the tokens are the expensive part. Confirm it worked by checking that
 Repeat as tokens allow. `inv_progress()` shows where both of you are.
 
 A filing the model marked `found: false`, or skipped, is **not** logged — it
-comes back in a later batch. That is deliberate; see the header of `001j`.
+comes back in a later batch. That is deliberate; see the header of `030b`.
 
 ---
 
@@ -77,7 +77,7 @@ comes back in a later batch. That is deliberate; see the header of `001j`.
 > is a bulk data-entry task with a fixed contract. Follow it exactly; do not
 > improvise, and do not optimise or restructure anything.
 >
-> **Batch:** `<PASTE THE BATCH NAME 001i PRINTED>`
+> **Batch:** `<PASTE THE BATCH NAME 030a PRINTED>`
 > **Batch directory:** `$SEC_DATA_PATH/extract-batches/<BATCH>/`
 >
 > **Step 1.** Read these two files in full and follow them as the specification
@@ -118,7 +118,7 @@ comes back in a later batch. That is deliberate; see the header of `001j`.
 > **Step 5.** When every `c###.txt` has a `res/c###.json`, stop and say so.
 > Report how many you wrote and list any you returned `found: false` for, with
 > the reason. Do not run any other script, do not write parquet, and do not
-> touch the inventory or the progress logs — `001j` does all of that.
+> touch the inventory or the progress logs — `030b` does all of that.
 >
 > Do not summarise the statements, do not comment on what the numbers mean, and
 > do not compute or check any totals beyond the two structural checks in step 4.

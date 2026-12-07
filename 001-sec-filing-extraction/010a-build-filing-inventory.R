@@ -1,16 +1,17 @@
-## 001a -- BUILD THE FILING INVENTORY
+## ============================================================================
+## 010a  BUILD THE FILING INVENTORY               step 010, build the filing list
 ##
-## Step 1 of five. One row per filing we could ever want to extract, with the
-## screens recorded as COLUMNS rather than applied as filters, and a status
-## column the collection step fills in.
+## The first of four steps. One row per filing we could ever want to extract,
+## with the screens recorded as COLUMNS rather than applied as filters, and a
+## status column the collection step fills in.
 ##
 ## In : WRDS wrdssec.wrds_forms      (the filing index)
 ##      WRDS wrdssec.wrds_forms_reg  (one row per registrant per filing; the
 ##                                    only place the SEC-assigned SIC lives)
-## Out: {SEC_DATA_PATH}/001a-filing-inventory/filing_inventory.parquet
+## Out: {SEC_DATA_PATH}/010a-filing-inventory/filing_inventory.parquet
 ##
-## Numbered 001a because it runs before the locate substeps (001b-001g) and
-## the extract substep (001m).
+## Numbered 010a because the whole inventory is built before anything else
+## happens: step 020 pulls text only for rows this script wrote.
 ##
 ## WHY SCREENS ARE COLUMNS AND NOT A FILTER. The sample definition is not
 ## settled -- whether banks, insurers and utilities stay is an open research
@@ -41,7 +42,7 @@ SEC <- Sys.getenv("SEC_DATA_PATH")
 if (!nzchar(SEC)) stop(
   "SEC_DATA_PATH is empty. Run from the repo root so .Renviron loads, ",
   "or set it in this session.")
-OUT_DIR <- paste0(SEC, "/001a-filing-inventory")
+OUT_DIR <- paste0(SEC, "/010a-filing-inventory")
 ## paste0, NOT file.path: SEC_DATA_PATH carries no trailing slash and
 ## file.path strips it.
 
@@ -270,7 +271,7 @@ d <- d |>
 ## OPEN PROBLEM, not solved here: a co-filed submission contains the
 ## statements of BOTH registrants, so one chunk can hold two income
 ## statements. That is the International Bancshares / United Airlines case
-## already recorded in 001g -- picking which set belongs to which CIK is an
+## already recorded in 020d -- picking which set belongs to which CIK is an
 ## extraction problem, and `n_registrant_rows > 1` is the flag for it.
 ## THE PRIMARY ROW MUST BE AN IN-SAMPLE ONE. A co-filed submission can have
 ## one registrant we keep and one we drop -- a REIT parent (6798, dropped)
@@ -320,7 +321,7 @@ d <- d |>
 ## produces a silent conflict copy -- `filing_inventory-DESKTOP-ABC.parquet`
 ## -- and one person's afternoon disappears with no error. A file that nobody
 ## writes cannot do that. So step 2 and step 3 append a row to
-## `001a-filing-inventory/logs/progress_{SCF_WHO}.csv`, each person touching only their
+## `010a-filing-inventory/logs/progress_{SCF_WHO}.csv`, each person touching only their
 ## own file, and this script reads whatever logs it finds and joins them on.
 ##
 ## It also means status is rebuildable: delete the inventory, re-run, and the

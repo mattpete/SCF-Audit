@@ -1,4 +1,4 @@
-SP <- paste0(Sys.getenv("SEC_DATA_PATH"), "/001c-001h-locator-pilot/cache/")
+SP <- paste0(Sys.getenv("SEC_DATA_PATH"), "/020-locator-pilot/cache/")
 sc <- readRDS(paste0(SP, "scored3.rds"))
 
 ## selection uses NO Compustat: strong terminal marker, then numeric density

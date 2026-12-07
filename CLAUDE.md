@@ -95,11 +95,12 @@ Scope it correctly rather than caveating everything. It affects descriptive *tag
 
 ## Architecture
 
-**Two folders now both use `001`.** A bare script number in this file — `001a`,
-`001b`, `002a` — always means `Code/`, the XBRL pipeline. The filing-text track's
-scripts live in `001-sec-filing-extraction/` and are always written with that
-folder in the path. They were renumbered from `011`/`012` on 2026-11-19 so that
-the folder is one step with its substeps lettered in run order.
+**The two tracks number their scripts differently, so a number tells you which
+track you are in.** `Code/` uses `001a`, `001b`, `002a` — the XBRL pipeline, and
+a bare number of that shape in this file always means `Code/`.
+`001-sec-filing-extraction/` uses `010`, `020`, `030`, `040` — one number per big
+step, with its substeps lettered in run order (renumbered 2026-12-07; before that
+it used `001a`–`001z`, which is what older notes and commits refer to).
 
 ### Data pipeline lineage
 
@@ -405,7 +406,7 @@ the gap recorded as limitation 4 above.
 measurement, covering 2002-2025 on its own.** It is not stitched onto the XBRL
 panel at 2009 — that would put a measurement break in the middle of the panel.
 Two methods agreeing is far stronger evidence than either alone, and it is the
-obvious way to settle validation item 1. Reusing `001a`'s comparison *code* is
+obvious way to settle validation item 1. Reusing `Code/001a`'s comparison *code* is
 fine and intended; merging the *data* is not.
 
 | | |
@@ -415,24 +416,30 @@ fine and intended; merging the *data* is not.
 | Source | WRDS Cloud filing text. **No EDGAR scraping** — settled, do not revisit |
 | Extra env var | `SCF_WHO` ("matt" / "andrew") — names your progress log and decides which filings are assigned to you |
 
-**Five steps** (Matt's structure, 2026-11-19). Run scripts **from the repo root**
-so `.Renviron` loads:
+**Four steps.** The number is the step, the letter is the order inside it. Run
+scripts **from the repo root** so `.Renviron` loads.
 
-| step | script | state |
+| step | scripts | state |
 |---|---|---|
-| 1 inventory | `001a-build-filing-inventory.R` + `000-inventory-helpers.R` | **built and run.** 913,756 rows, 780,364 filings to fetch, 24,065 filers |
-| 2 pull + locate | `001h` + `001e`/`001g` | locating works: 96.6% on a fresh holdout. Not yet wired to the inventory — **this is the next build** |
-| 3 text → JSON | none; done in harness | run once on 10 filings: 1,890 rows, 15 of 18 cash flow columns footed |
-| 4 JSON → parquet | `001m-build-tidy-frame.R` | built; Matt verified the frame 2026-11-16 |
-| 5 find revisions | none | not started, but mostly `Code/001a` already — map step 4's output onto `scf_lines_parts/` shape |
+| **010** build the filing list | `010a-build-filing-inventory.R`, `010b-build-entity-screen.R` | **built and run.** 913,756 rows, 780,364 filings to fetch, 24,065 filers |
+| **020** pull the statement text | `020a`–`020c` scan, `020d` locate, `020e` export, `020f` run one wave, `020g` run waves until done | **built and run to completion.** 753,484 collected, 26,880 with no usable text. Locating hits 96.6% on a fresh holdout |
+| **030** transcribe | `030a-claim-extract-batch.R`, `030b-file-extract-batch.R` (which calls `000-frame-builder.R`) | **built.** 953 statements transcribed of 481,814 located — done in harness, batch by batch |
+| **040** check and requeue | `040a-footing-status.R`, `040b-entity-check.R`, `040c-stage-rescan.R` | **built and run.** 64 filings sit in the arithmetic rescan queue |
+| step 5, find revisions | none yet | mostly `Code/001a` already — map step 030's output onto its `scf_lines_parts/` shape |
+
+`020a`–`020c` each have a `-grid` twin that runs the same scan as a 100-slice SGE
+array job on the WRDS grid; `020f` picks between them. `000-frame-builder.R` and
+`000-inventory-helpers.R` are libraries — sourced, or called as a subprocess,
+never run by hand. `dev/` holds what is not in the chain: the superseded anchored
+locator, the holdout draw, the review export, the grid/ssh equivalence check.
 
 **Extraction is done IN HARNESS, in batches — not through the paid Batch API.**
 Matt's decision 2026-11-19. Do not propose the API route or quote its cost
 unless asked.
 
 **Two people work this at once, so nobody writes a shared file.** The inventory
-is a cached join, rebuilt by re-running `001a`; progress lives in append-only
-per-person logs at `001a-filing-inventory/logs/progress_{SCF_WHO}.csv`. Filings are assigned
+is a cached join, rebuilt by re-running `010a`; progress lives in append-only
+per-person logs at `010a-filing-inventory/logs/progress_{SCF_WHO}.csv`. Filings are assigned
 by CIK, so a firm is never split and assignment does not reshuffle as the
 inventory grows. Claim work with `inv_todo()`, record it with `inv_log()`.
 

@@ -5,7 +5,7 @@
 ## Everything two people need to work through the inventory at the same time
 ## without stepping on each other. Four functions:
 ##
-##   inv()                  the inventory, as 001a last built it
+##   inv()                  the inventory, as 010a last built it
 ##   inv_todo(stage, n)     your next n filings that still need doing
 ##   inv_log(rows, stage)   record that you did them -- APPENDS TO YOUR FILE
 ##   inv_progress()         who has done what
@@ -17,7 +17,7 @@
 ## person's work vanishes without an error -- so this is not a style
 ## preference, it is the whole reason the logs exist.
 ##
-## Re-run 001a whenever you want the inventory to reflect the logs. The logs
+## Re-run 010a whenever you want the inventory to reflect the logs. The logs
 ## are the record; the parquet is a cached join of them.
 
 suppressPackageStartupMessages({
@@ -28,7 +28,7 @@ suppressPackageStartupMessages({
   s <- Sys.getenv("SEC_DATA_PATH")
   if (!nzchar(s)) stop("SEC_DATA_PATH is empty -- run from the repo root so ",
                        ".Renviron loads.")
-  paste0(s, "/001a-filing-inventory")
+  paste0(s, "/010a-filing-inventory")
 }
 
 ## WHO AM I. Set SCF_WHO in your own .Renviron, e.g. SCF_WHO = "matt".
@@ -47,7 +47,7 @@ who_am_i <- function() {
 inv <- function() {
   p <- paste0(.sec_dir(), "/filing_inventory.parquet")
   if (!file.exists(p)) stop("No inventory at ", p,
-    " -- run 001a-build-filing-inventory.R first.")
+    " -- run 010a-build-filing-inventory.R first.")
   read_parquet(p)
 }
 
@@ -68,12 +68,12 @@ inv <- function() {
 ## behind them (the newest filers, every CIK above ~1.55M) were never reached.
 ## THE LOGS OVERRULE THE CACHE, BECAUSE THE CACHE GOES STALE AND HANDING OUT
 ## WORK TWICE IS EXPENSIVE. inv() reads filing_inventory.parquet, which is a
-## cached join rebuilt by 001a; the append-only progress logs are the source of
+## cached join rebuilt by 010a; the append-only progress logs are the source of
 ## truth and the cache knows nothing of them until it is rebuilt. Claiming two
 ## batches without a rebuild in between therefore returned THE SAME filings -
 ## measured at a 500 of 500 overlap on the second 500-statement wave, caught
 ## only because the manifests were compared by hand. So the logs are now
-## subtracted here as well. Rebuilding with 001a is still worth doing (it is
+## subtracted here as well. Rebuilding with 010a is still worth doing (it is
 ## what makes inv_progress() accurate), but forgetting it no longer costs a
 ## wave of transcription.
 .logged <- function(stages) {
@@ -91,15 +91,15 @@ inv <- function() {
   unique(out[!is.na(out)])
 }
 
-## MAIN REPORTING ENTITIES ONLY, WHEN THE SCREEN EXISTS. 001b decides, per CIK,
+## MAIN REPORTING ENTITIES ONLY, WHEN THE SCREEN EXISTS. 010b decides, per CIK,
 ## whether the filer has common equity traded during the panel - which is what
 ## separates a main reporting entity from a wholly-owned subsidiary filing only
 ## because of registered public debt. Applied HERE rather than after collection
 ## because it is 39.9% of the remaining filings: about 2.6 billion transcription
 ## tokens not spent on statements that would be dropped from the sample anyway.
 ## No screen file => no screening, and inv_todo behaves as before.
-## The screen sits in its own 001b-entity-screen/ folder, not under 001a-filing-inventory/ where
-## .sec_dir() points: it is not inventory data and 001b writes it there. Using
+## The screen sits in its own 010b-entity-screen/ folder, not under 010a-filing-inventory/ where
+## .sec_dir() points: it is not inventory data and 010b writes it there. Using
 ## .sec_dir() here found nothing, and because "no file means no screening" is
 ## the intended fallback it failed SILENTLY - the claim step simply kept
 ## offering subsidiaries. Hence the message below: a screen that is not loaded
@@ -111,13 +111,13 @@ inv <- function() {
 ## answers "is this filing worth paying to transcribe", and it also admits the
 ## debt-only utility operating companies: they have bondholders, covenants and
 ## a credit rating, CFO is a direct covenant input, and they are a sample in
-## their own right rather than contamination. See 001b's header. Gating on
+## their own right rather than contamination. See 010b's header. Gating on
 ## `main_entity` here would spend the decision twice and lose that sample.
 .in_scope_ciks <- function(quiet = FALSE) {
-  p <- paste0(Sys.getenv("SEC_DATA_PATH"), "/001b-entity-screen/entity_screen.parquet")
+  p <- paste0(Sys.getenv("SEC_DATA_PATH"), "/010b-entity-screen/entity_screen.parquet")
   if (!file.exists(p)) {
     if (!quiet) message("inv_todo: no entity screen at ", p,
-                        " -- NOT screening to main reporting entities. Run 001b.")
+                        " -- NOT screening to main reporting entities. Run 010b.")
     return(NULL)
   }
   s <- tryCatch(arrow::read_parquet(p), error = function(e) NULL)
@@ -134,7 +134,7 @@ inv <- function() {
   }
   if (!quiet && col == "main_entity")
     message("inv_todo: screen predates the debt-only group; gating on ",
-            "main_entity. Re-run 001b to include the debt-only utilities.")
+            "main_entity. Re-run 010b to include the debt-only utilities.")
   s$cik10[which(s[[col]])]
 }
 
@@ -168,7 +168,7 @@ inv_todo <- function(stage = c("collect", "extract"), n = 250,
 ## RECORD WHAT YOU DID. `rows` is a frame carrying at least accession and cik
 ## -- pass the frame inv_todo gave you, or a subset of it.
 ##
-## Appends; never rewrites. An accession logged twice is fine: 001a keeps the
+## Appends; never rewrites. An accession logged twice is fine: 010a keeps the
 ## latest entry per (accession, cik, stage).
 ##
 ## THREE STAGES, and the third is a negative result worth keeping:
@@ -196,7 +196,7 @@ inv_log <- function(rows, stage = c("collected", "extracted", "notext"),
   ## instead of 8, and because write_csv(append = TRUE) does not check the
   ## header, the next correct call would have written 8 values under a
   ## 6-column header and corrupted the shared progress file. Measured: the
-  ## first run of 001i wrote 299 such rows.
+  ## first run of 020f wrote 299 such rows.
   fill <- function(v, n, empty) {
     if (length(v) == n) return(v)
     if (length(v) == 0) return(rep(empty, n))
@@ -264,7 +264,7 @@ inv_progress <- function() {
 ## ============================ Validation ============================
 if (FALSE) {
 
-  ## 1. assignment is stable: re-running 001a must not move a CIK between
+  ## 1. assignment is stable: re-running 010a must not move a CIK between
   ##    people, because it is a function of the CIK and nothing else.
   d <- inv()
   stopifnot(all(d$assigned_to ==
@@ -276,9 +276,9 @@ if (FALSE) {
     count(n)   ## must be 1 for every CIK
 
   ## 3. a round trip: claim ten, log them, rebuild, confirm they read back
-  ##    as collected. Run 001a again between the log and the check.
+  ##    as collected. Run 010a again between the log and the check.
   b <- inv_todo("collect", n = 10)
   inv_log(b, "collected", locate_how = "test", n_blocks = 3L)
-  ## source 001a here, then:
+  ## source 010a here, then:
   ## inv() |> filter(accession %in% b$accession) |> count(collected)
 }

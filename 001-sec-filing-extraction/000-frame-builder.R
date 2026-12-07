@@ -1,14 +1,16 @@
-## 001m  BUILD TIDY FRAME                step 001, substep m
-## Turn the API's per-chunk JSON into the analysis frame: one row per
+## ============================================================================
+## 000-frame-builder  JSON -> TIDY FRAME       a library, run by 030b as a
+##                                             subprocess, not by hand
+## Turns one jsonl of transcriptions into the analysis frame: one row per
 ## filing x statement x line x period, with the amount in ACTUAL DOLLARS.
 ##
-## Input :  extract/extracted.jsonl   (what legacy/extract-statements writes: one JSON object per
-##                                     chunk - the extraction plus the chunk's
-##                                     own metadata)
-## Output:  extract/scf_text_lines.parquet   the frame
-##          extract/scf_text_foot.parquet    the footing check, one row per
-##                                           filing x statement x period
-##          extract/scf_text_lines.csv       a readable copy
+## In : TIDY_IN   a jsonl, one JSON object per statement - the transcription
+##                plus the filing metadata. 030b assembles it from a batch.
+## Out: TIDY_OUT/scf_text_lines.parquet   the frame
+##      TIDY_OUT/scf_text_foot.parquet    the footing check, one row per
+##                                        filing x statement x period
+##      TIDY_OUT/scf_text_lines.csv       a readable copy
+## ============================================================================
 ##
 ## WHY THE RESCALING HAPPENS HERE AND NOT IN THE MODEL. The model returns the
 ## number as printed plus the scale word. Multiplying in R means a misread
@@ -27,10 +29,10 @@ suppressMessages({library(jsonlite); library(dplyr); library(tidyr)
 ## Point TIDY_IN / TIDY_OUT at a scratch copy to dry-run the frame on a handful
 ## of extractions without writing into the real output folder.
 SP  <- Sys.getenv("TIDY_OUT",
-         paste0(Sys.getenv("SEC_DATA_PATH"), "/001c-001h-locator-pilot/extract/"))
+         paste0(Sys.getenv("SEC_DATA_PATH"), "/020-locator-pilot/extract/"))
 stopifnot(nzchar(Sys.getenv("SEC_DATA_PATH")))
 IN  <- Sys.getenv("TIDY_IN", paste0(SP, "extracted.jsonl"))
-if (!file.exists(IN)) stop("no ", IN, " - run legacy/extract-statements.py fetch first")
+if (!file.exists(IN)) stop("no ", IN, " - 030b-file-extract-batch.R writes it")
 cat("reading", IN, "\n")
 
 ## ---- scale words to multipliers -------------------------------------------
@@ -499,7 +501,7 @@ resolve_unplaced <- function(d, stmt) {
   ord <- unique(w$line_order)
   lab <- tolower(trimws(w$line_label[match(ord, w$line_order)]))
   ## section boundaries: a subtotal closes its own section, so each line takes
-  ## the first subtotal at or after it. Same rule as 001a uses on the XBRL side.
+  ## the first subtotal at or after it. Same rule as 010a uses on the XBRL side.
   sub <- rep(NA_character_, length(ord))
   for (k in names(SB)) sub[grepl(SB[[k]], lab)] <- k
   sec <- rep(NA_character_, length(ord))

@@ -1,7 +1,7 @@
 ## How often is the column order descending (current year first)?
 ## Pull the year sequence from each chosen cash-flow chunk's header.
 suppressMessages({library(DBI); library(RPostgres); library(keyring); library(ssh)})
-SP <- paste0(Sys.getenv("SEC_DATA_PATH"), "/001c-001h-locator-pilot/cache/")
+SP <- paste0(Sys.getenv("SEC_DATA_PATH"), "/020-locator-pilot/cache/")
 pk <- readRDS(paste0(SP, "pick9.rds"))
 d  <- pk[pk$kind == "cf", c("wrdsfname","start","end","form")]
 cat("chunks:", nrow(d), "\n")
